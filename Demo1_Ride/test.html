@@ -110,6 +110,7 @@ const renderer = new THREE.WebGLRenderer({
     powerPreference: "high-performance"
 });
 
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 
@@ -133,11 +134,26 @@ document.body.appendChild(vrButton);
 /* ============================================================
    MATERIALS
    ============================================================ */
+   
+const textureLoader = new THREE.TextureLoader();
+
+const grassTexture = textureLoader.load(
+    "./grass.jpg",
+    () => console.log("GRASS LOADED"),
+    undefined,
+    (error) => console.error("GRASS FAILED TO LOAD", error)
+);
+
+grassTexture.colorSpace = THREE.SRGBColorSpace;
+grassTexture.wrapS = THREE.RepeatWrapping;
+grassTexture.wrapT = THREE.RepeatWrapping;
+grassTexture.repeat.set(35, 35);
 
 const mat = {
     grass: new THREE.MeshStandardMaterial({
-        color: 0x3f7d45,
-        roughness: .95
+        map: grassTexture,
+        roughness: .95,
+        metalness: 0.0
     }),
 
     concrete: new THREE.MeshStandardMaterial({
