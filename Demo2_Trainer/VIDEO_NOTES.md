@@ -5,15 +5,15 @@ These are the shots and narration points, mapped to the brief. The numbers are t
 1. **Intro (15 s).** Batting trainer on Quest: a pitching machine, a tracked bat, a scored session. Five interacting physics systems.
 
 2. **Launch (30 s).** Show the machine with its wheels spinning, then cycle pitch types (X) so the head turns.
-   - Say: v = (u₁+u₂)/2 and ω = (u₁−u₂)/2R; the head angle sets which way the pitch breaks.
-   - Say: the machine test-throws each pitch in the same simulator and corrects its aim.
+   - Say: the launch is kinematic. The ball's Rigidbody is given its starting velocity and spin directly. The wheel speeds shown are worked out backwards from the two-wheel rule v = (u₁+u₂)/2, ω = (u₁−u₂)/2R, and the head turns to match the spin direction.
+   - Say: the machine test-throws each pitch in the same simulator (same forces, same 1/120 s step) and corrects its aim.
 
 3. **Flight (45 s).** Throw a fastball, a curveball and a sweeper, with the trail visible. Read the pitch panel each time.
    - Say: quadratic drag (lecture 3), C_D = 0.35; Magnus along ω × v with C_L from Sawicki; both use velocity relative to the air.
    - Say: the fastball reaches the plate in 0.40 s and loses about 8 mph; the curve breaks −10/+9 in, the MLB average.
 
 4. **Contact (60 s).** Show a sweet-spot hit vs. an end-of-bat hit (compare COR and the sting), an undercut fly ball (backspin) and a topped grounder.
-   - Say: the bat is a kinematic body on the controller; its velocity comes from tracked poses (3-point difference, ω from rotation change).
+   - Say: a kinematic Rigidbody follows the controller; its velocity comes from tracked poses (3-point difference, ω from rotation change). The hit itself isn't a PhysX collision: a script sweeps the bat's and ball's motion after each physics step and writes the impulse result into the ball's Rigidbody.
    - Say: the impulse uses restitution 0.50 at the sweet spot and a 0.65 kg effective bat mass, giving 106 mph for a 90 mph pitch and 70 mph swing, which is Nathan's formula. Friction gives the spin.
    - Say: projected distance at contact = measured carry.
 
