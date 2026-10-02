@@ -142,7 +142,7 @@ namespace BattingTrainer
         {
             if (ballSource != null && Ball != null)
             {
-                float speed = Ball.Body.isKinematic ? 0f : Ball.LastAero.Airspeed;
+                float speed = Ball.Body.isKinematic ? 0f : Ball.Airspeed;
                 // Aerodynamic noise power grows steeply with speed; a simple v^2 loudness law suffices here.
                 float target = Mathf.Clamp01(speed * speed / (45f * 45f));
                 ballSource.volume = Mathf.Lerp(ballSource.volume, target, 0.5f);
@@ -156,7 +156,7 @@ namespace BattingTrainer
             }
             if (Environment != null)
             {
-                float w = Environment.GustWindRef.magnitude;
+                float w = Environment.Wind.magnitude;
                 foreach (var s in windSources)
                 {
                     s.volume = 0.08f + Mathf.Clamp01(w / 8f) * 0.5f;

@@ -42,6 +42,20 @@ namespace BattingTrainer
         public bool ChallengeMode = true;
         public float ResultHoldTime = 2.0f;
 
+        // Difficulty = hit assist. Easy/Normal slow both machine wheels (speed and spin scale together,
+        // so the pitch still breaks the same) and widen the bat's hit zone. Pro is full MLB speed, real bat.
+        public enum Difficulty { Easy, Normal, Pro }
+        public Difficulty Level = Difficulty.Easy;
+        static readonly float[] SpeedScaleFor = { 0.70f, 0.85f, 1.00f };
+        static readonly float[] HitZoneFor = { 0.06f, 0.03f, 0.00f };   // m of extra barrel radius
+
+        void ApplyDifficulty()
+        {
+            Machine.SpeedScale = SpeedScaleFor[(int)Level];
+            Bat.HitZoneBonus = HitZoneFor[(int)Level];
+            Machine.Prepare();
+        }
+
         public State Current { get; private set; } = State.Idle;
 
         // ---------------------------------------------------------------- data
@@ -104,6 +118,7 @@ namespace BattingTrainer
             Ball.Bounced += OnBounce;
             Environment.Changed += RefreshPanels;
             PlaceBatter();
+            ApplyDifficulty();
             StartSession();
         }
 
@@ -230,7 +245,7 @@ namespace BattingTrainer
                     if (AutoPitch) RunCountdown(t);
                     break;
                 case State.Pitched:
-                    if (Ball.transform.position.z < -1.0f || t > 4f || (Ball.OnGround && Ball.transform.position.z < 1f && t > 1f)) ResolveNoContact();
+                    if (Ball.transform.position.z < -1.0f || t > 4f || (Ball.transform.position.y < 0.1f && Ball.transform.position.z < 1f && t > 1f)) ResolveNoContact();
                     break;
                 case State.Batted:
                     TrackBattedBall(t);
@@ -309,7 +324,7 @@ namespace BattingTrainer
 
             // Projected landing with the same flight model (what a radar would display at contact).
             var s0 = new BallState { Position = Ball.Body.position, Velocity = v, Spin = c.BallSpinOut };
-            if (TrajectorySimulator.ToGround(s0, Time.fixedDeltaTime, Environment.LiveAir, Integrator.SemiImplicitEuler, out BallState land, out float apex))
+            if (TrajectorySimulator.ToGround(s0, Time.fixedDeltaTime, Environment.Air, out BallState land, out float apex))
             {
                 hit.ProjectedFt = FieldGeometry.HorizontalDistance(land.Position) * BaseballSpec.MToFt;
                 hit.ProjectedHangTime = land.Time;
@@ -323,9 +338,8 @@ namespace BattingTrainer
             hit.ApexFt = Ball.Body.position.y * BaseballSpec.MToFt;
             if (!plateMeasured) { lastPitchText = PitchSummary(false); }
             Debug.Log($"[Contact] EV {hit.EvMph:0.0} mph LA {hit.LaunchAngle:0.0} spray {hit.Spray:0.0}; bat {hit.BatSpeedMph:0.0} mph; " +
-                      $"x_knob {c.DistanceFromKnob:0.000} m (SS {c.DistanceFromSweetSpot * 100f:+0.0;-0.0} cm) COR {c.Cor:0.000} Meff {c.EffectiveMass:0.000}; " +
-                      $"spin {hit.BackspinRpm:0} back / {hit.SidespinRpm:0} side; Jn {c.NormalImpulse:0.00} Jt {c.FrictionImpulse:0.00} {(c.Sliding ? "sliding" : "rolling")}; " +
-                      $"substeps {c.SubSteps}; projected {hit.ProjectedFt:0} ft");
+                      $"sweet spot {c.DistanceFromSweetSpot * 100f:+0.0;-0.0} cm, COR {c.Cor:0.000}; " +
+                      $"spin {hit.BackspinRpm:0} back / {hit.SidespinRpm:0} side; projected {hit.ProjectedFt:0} ft");
             swings++; contacts++;
             if (Trail) { Trail.startColor = new Color(1f, 0.55f, 0.1f); Trail.endColor = new Color(1f, 0.55f, 0.1f, 0f); }
             SetState(State.Batted);
@@ -422,7 +436,7 @@ namespace BattingTrainer
             {
                 swings++; whiffs++; streak = 0;
                 sb.Append("<b><color=#FF6060>Swing and miss</color></b>\n");
-                if (miss.Valid && miss.Gap < 0.6f)
+                if (miss.Gap < 0.6f)
                     sb.Append($"Bat missed by {miss.Gap * 100f:0} cm, ball passed {(miss.BallAbove ? "ABOVE" : "BELOW")} the bat\n");
                 if (!float.IsNaN(miss.TimingMs))
                     sb.Append($"Timing: {(miss.TimingMs > 0 ? "LATE" : "EARLY")} by {Mathf.Abs(miss.TimingMs):0} ms\n");
@@ -459,7 +473,7 @@ namespace BattingTrainer
             if (Input.Pressed(off, ControllerButton.Primary))
             {
                 Machine.RandomMix = false;
-                Machine.PitchIndex = (Machine.PitchIndex + 1) % Machine.Pitches.Length;
+                Machine.PitchIndex = (Machine.PitchIndex + 1) % PitchingMachine.Pitches.Length;
                 Machine.Prepare();
                 RefreshPanels();
             }
@@ -473,7 +487,12 @@ namespace BattingTrainer
 
             if (Input.Pressed(bat, ControllerButton.Primary) && Current != State.Pitched && Current != State.Batted) SwapHands();
             if (Input.Pressed(bat, ControllerButton.Secondary)) StartSession();
-            if (Input.Pressed(bat, ControllerButton.StickClick) && Trail) Trail.enabled = !Trail.enabled;
+            if (Input.Pressed(bat, ControllerButton.StickClick))
+            {
+                Level = (Difficulty)(((int)Level + 1) % 3);
+                ApplyDifficulty();
+                RefreshPanels();
+            }
         }
 
         // ---------------------------------------------------------------- feedback text
@@ -560,8 +579,8 @@ namespace BattingTrainer
 
             string pitchBody = Current == State.Ready || Current == State.Idle || Current == State.Summary
                 ? $"Next: <b>{Machine.CurrentType.Name}</b>{(Machine.RandomMix ? " (random mix)" : "")}  {Machine.CurrentType.SpeedMph:0} mph\n" +
-                  $"{(AutoPitch ? "Auto-feed ON" : "Manual: pull off-hand trigger")}\n<size=38>{env}</size>"
-                : lastPitchText + $"\n<size=38>{env}</size>";
+                  $"{(AutoPitch ? "Auto-feed ON" : "Manual: pull off-hand trigger")}   Difficulty: <b>{Level}</b>\n<size=38>{env}</size>"
+                : lastPitchText + $"\n<size=38>{env}   ·   Difficulty {Level}</size>";
             pitchPanel.Set("PITCH", pitchBody);
 
             resultPanel.Set("RESULT", lastResultText);
@@ -574,7 +593,7 @@ namespace BattingTrainer
             helpPanel.Set("CONTROLS",
                 $"<b>{offName} (off) hand</b>: trigger = pitch/start · {offP} = pitch type · {offS} = weather\n" +
                 $"stick ◄► speed ±2 mph · ▲ auto-feed {(AutoPitch ? "on" : "off")} · ▼ random mix · click = targets {(ChallengeMode ? "on" : "off")}\n" +
-                $"<b>{batName} (bat) hand</b>: {batP} = switch sides · {batS} = new session · stick click = ball trail");
+                $"<b>{batName} (bat) hand</b>: {batP} = switch sides · {batS} = new session · stick click = difficulty ({Level})");
         }
 
         // ---------------------------------------------------------------- visuals

@@ -1,201 +1,249 @@
 # Demo2: Batting Trainer (Meta Quest)
 
 A single-user baseball batting trainer for Meta Quest, built in Unity 6 (6000.5) with OpenXR and URP.
-A two-wheel pitching machine feeds real MLB pitch types. You swing a tracked 34 in / 32 oz wood bat, and the trainer reports what happened: pitch speed, spin and break, time to the plate, exit velocity, launch angle, bat speed, where on the bat you hit it, and projected and measured carry. Each swing is classified with Statcast-style contact-quality buckets, and a session score tracks progress.
+A two-wheel pitching machine feeds real MLB pitch types. You swing a tracked wood bat, and the trainer tells you what happened: pitch speed, spin and break, exit velocity, launch angle, bat speed, where on the bat you hit it, and how far the ball went. Each swing gets a score, and a session total tracks your progress. Three difficulty levels make it playable for beginners without changing the physics.
 
-The demo is about the physics. Five systems interact, and every parameter is in SI units with a source:
+The physics follows real baseball closely enough that the ball does what a player expects. Five systems hand the ball to each other:
 
 ```
- LAUNCH ──────────► FLIGHT ──────────► CONTACT ──────────► FLIGHT ──────────► SURFACE
- 2-wheel machine    gravity + drag     tracked bat:        same force rules   PhysX contacts +
- sets v, spin axis  + Magnus + spin    restitution,        with the new       impact impulse
- aim solver uses    decay, relative    friction ->         spin (backspin     (e, Coulomb mu),
- the flight model   to the air         spin transfer       carries, side-     rolling resistance,
-        ▲                 ▲                                spin hooks)        grass-blade drag
-        └──── ENVIRONMENT: air density (altitude, temperature), wind with log profile and gusts ────┘
+ LAUNCH ─────────► FLIGHT ─────────► CONTACT ─────────► FLIGHT ─────────► SURFACE
+ 2-wheel machine   gravity + drag    tracked bat:       same forces,      bounce (restitution
+ sets speed and    + Magnus (spin)   bounce + friction  new spin decides  + friction), rolling
+ spin, aims itself                   -> new spin        carry / hook      resistance
+        ▲                ▲
+        └── ENVIRONMENT: air density (altitude/temperature) and wind change every flight force ──┘
 ```
 
-The systems feed each other. Spin from the **launch** sets the Magnus break in **flight**. The pitch's incoming spin and the bat's undercut set the outgoing spin at **contact**, and that spin decides whether a drive carries or hooks. Spin also changes how the ball checks up on the **surface**: bounce friction converts sliding into topspin. The **environment** changes every flight force, and the machine's aim solver accounts for it so pitches still find the zone.
+How they interact:
+* The machine's spin makes the pitch break.
+* Where you hit the ball sets its new spin: undercut it and backspin makes it carry, pull it and sidespin makes it hook.
+* Friction during a bounce turns a skidding ball into a rolling one.
+* The weather changes every flight force, and the machine's aim takes it into account.
 
 ---
 
 ## The physics systems
 
 ### 1. Launch: two-wheel pitching machine (`PitchingMachine.cs`)
-The ball is pinched between two wheels with rim speeds u₁ and u₂. With no slip:
+The ball is squeezed between two wheels whose rims move at u₁ and u₂:
 
 * ball speed **v = (u₁ + u₂)/2**
-* spin **ω = (u₁ − u₂)/(2R)**, about the axis perpendicular to the wheel pair
+* spin **ω = (u₁ − u₂)/(2R)**: the faster wheel drags its side of the ball forward
 
-The head rotates about the launch axis, which turns backspin into sidespin or topspin and so sets the direction of the break. The faster wheel sits opposite the intended break. The pitch panel shows the wheel rpm for every pitch.
+Turning the wheel head around the throwing direction changes which way the spin points, and so which way the pitch breaks. The pitch panel shows both wheel rpms.
 
-**Aim solver.** The machine runs the *same* flight model the ball will feel, including mean wind and air density, at the same timestep. It Newton-iterates elevation and azimuth until the pitch crosses the front of the plate at the chosen target. Targets are random: 75% in the zone, the rest just off the edges so that taking pitches is trained too.
+**Aiming.** The machine "test-throws" the pitch in the trajectory simulator, which is the same physics the real ball will use. It sees where the test pitch would cross the plate, moves its aim point by the miss, and repeats. This converges within 2 mm in a few tries. Targets are 75% strikes; the rest land just off the edges, so taking pitches is trained too.
 
-Presets match average MLB speed and movement (Baseball Savant 2023–24 leaderboards). A wheel machine can only impart transverse ("active") spin, so each preset's spin and tilt were solved numerically (`PhysicsValidation.TunePresets`) to reproduce the MLB average induced break:
+**Presets.** These are average MLB speeds. Spin and tilt were chosen so each pitch's spin-induced movement matches the MLB average for its type (Baseball Savant 2023–24). Tilt is the direction of that movement on a clock face seen from the catcher (12 = straight up).
 
-| Pitch | mph | spin (rpm, active) | tilt (catcher's view) | IVB / HB (in) |
+| Pitch | mph | spin (rpm) | tilt | break: up / sideways (in) |
 |---|---|---|---|---|
-| Four-seam | 94 | 1820 | 11:07 | +16 / −8 |
-| Sinker | 93 | 1642 | 9:58 | +8 / −15 |
-| Changeup | 85 | 1268 | 9:47 | +6 / −14 |
-| Slider | 86 | 318 | 2:35 | +1 / +5 |
-| Sweeper | 82 | 1198 | 2:50 | +1 / +15 |
-| Curveball | 79 | 955 | 4:34 | −10 / +9 |
-| Batting practice | 55 | 755 | 12:00 | +14 / 0 |
+| Four-seam fastball | 94 | 1810 | 11:06 | +16 / −8 |
+| Sinker | 93 | 1630 | 9:54 | +8 / −15 |
+| Changeup | 85 | 1200 | 9:45 | +6 / −14 |
+| Slider | 86 | 360 | 2:36 | +1 / +5 |
+| Sweeper | 82 | 1130 | 2:51 | +1 / +15 |
+| Curveball | 79 | 860 | 4:36 | −10 / +9 |
+| Batting practice | 55 | 650 | 12:00 | +14 / 0 |
 
-### 2. Flight: gravity, drag, Magnus and spin decay (`AeroModel.cs`, `BallFlight.cs`, `TrajectorySimulator.cs`)
-Gravity comes from PhysX. Each fixed step, `BallFlight` adds the aerodynamic acceleration computed from the velocity **relative to the air** (v_rel = v − wind):
+### 2. Flight: gravity, drag and Magnus (`AeroModel.cs`, `BallFlight.cs`, `TrajectorySimulator.cs`)
+PhysX applies gravity. Every physics step, `BallFlight` adds two forces computed from the ball's velocity **relative to the air** (v − wind):
 
-* **Drag** (the lecture-3 quadratic rule): a = −½ ρ C_D A |v_rel| v_rel / m, with C_D = 0.3008 + 0.0292·(spin / 1000 rpm)
-* **Magnus lift**: a = ½ ρ C_L A |v_rel|² (ω⊥ × v̂)/m, with C_L = 1.120 S / (0.583 + 2.333 S) and S = Rω/v. Only spin perpendicular to the airflow lifts; gyro spin does not.
-* **Spin decay**: ω(t) = ω₀ e^(−t/τ), with τ = 25 s
+* **Drag** (the lecture-3 quadratic rule): **a = −½ ρ C_D A |v| v / m**, with C_D = 0.35, opposite the motion.
+* **Magnus**: **a = ½ ρ C_L A |v|² (ω × v)ˆ / m**, pushing the ball sideways toward where the spin throws it. C_L grows with the spin factor S = Rω/v (Sawicki et al.): C_L = 1.5S for S ≤ 0.1, otherwise 0.09 + 0.6S. Spin about the direction of travel (gyro spin) gives ω × v = 0, so no force.
 
-The Rigidbody's linear and angular damping are set to 0, so all aerodynamics is explicit. `maxAngularVelocity` is raised from Unity's default of 7 rad/s, which would otherwise clamp a 2000 rpm pitch (209 rad/s) to 67 rpm.
+The Rigidbody's own damping is set to 0, so all air effects come from these two lines. `maxAngularVelocity` is raised from Unity's default of 7 rad/s, which would otherwise erase a 2000 rpm spin (209 rad/s).
 
-`TrajectorySimulator` is an offline copy of the PhysX step (semi-implicit Euler: v += a·dt, x += v·dt), plus an RK4 reference. The aim solver, the projected-distance readout at contact, and the validation harness all use it, so predictions match the live ball. Measured in play, projected and measured carry agree within 2 ft.
+`TrajectorySimulator` takes exactly the same steps as PhysX (semi-implicit Euler: v += a·dt, then x += v·dt, same dt), so its predictions match the real ball. The machine aims with it, and at contact it gives the "projected distance". In play, the measured carry matches the projection to within 1 ft.
 
-### 3. Contact: the tracked bat (`TrackedBat.cs`, `BatModel.cs`, `BatBallCollision.cs`)
-* **Tracked implement only.** The bat is rigidly attached to one controller's OpenXR grip pose, with the barrel along the little-finger-to-thumb axis. It is a **kinematic** Rigidbody moved with `MovePosition`/`MoveRotation`. There is no grabbing, and you can switch hands with a button.
-* **Velocity from tracked poses.** Every frame the grip pose goes into a short history. Linear velocity comes from a 3-point backward difference, which is 2nd-order accurate with no lag. Angular velocity comes from successive rotation deltas (q₁q₀⁻¹ → axis·angle/dt), extrapolated half a frame. A 4-sample least-squares option is available for comparison. Each fixed step, the physics pose is extrapolated from the newest sample to the physics time. The bat surface velocity at the contact point is v = v_grip + ω × r.
-* **Bat model.** A 34 in / 32 oz wood bat is described by its turned profile. Mass, centre of mass (23.3 in from the knob) and moment of inertia (I_cm = 0.036 kg·m²; swing weight about the 6 in pivot = 0.211 kg·m²) are integrated numerically from that profile. The implied wood density is 614 kg/m³ (ash ≈ 600–690).
-* **Collision response** (impulse model):
-  * Normal: J_n = −(1+e)·m_red·(v_rel·n), with m_red = (1/m + 1/M_eff)⁻¹ and **1/M_eff = 1/M + b²/I_cm**. The bat recoils as a free body, because the hands can't act within the ~1 ms collision (Nathan 2000).
-  * **COR along the barrel**: peaks at the BBCOR limit of 0.50 at the sweet spot (6 in from the tip) and falls off toward the tip and handle, where energy goes into bending vibrations.
-  * **Tangential**: Coulomb friction |J_t| ≤ μJ_n with μ = 0.5, capped at the impulse that stops the contact point slipping, so the ball rolls off the bat. The resulting **spin transfer** Δω = (r × J)/I is what gives undercut balls backspin and pulled balls hook spin.
-* **Haptics.** Sweet-spot hits give a short, soft pulse. Off-centre hits "sting" with a longer, stronger one.
+### 3. Contact: the tracked bat (`TrackedBat.cs`, `BatBallCollision.cs`, `BatModel.cs`)
+* **Tracked only.**
+  * The bat is attached to one controller's grip pose and is a **kinematic** Rigidbody that follows the controller exactly.
+  * There is no grabbing; a button switches hands.
+* **Velocity from tracked poses.**
+  * Each frame the grip pose is recorded.
+  * Linear velocity comes from the last three positions (two frame-to-frame velocities, extrapolated to "now").
+  * Angular velocity comes from the rotation change between frames (axis × angle / dt).
+  * Any point on the bat then moves at **v = v_grip + ω × r**.
+* **Bat model.**
+  * A 34 in wood bat described by its radius along its length, used for both collision and the mesh.
+  * **COR (bounciness)** is 0.50 at the sweet spot, 6 in from the tip (the BBCOR standard for wood). It falls off toward the end cap and the handle, where a real bat vibrates and stings.
+  * The bat feels to the ball like a 0.65 kg mass: during the ~1 ms hit it recoils as a free body, so it acts lighter than its real 0.91 kg.
+* **Collision response** (`BatBallCollision.Solve`, an impulse):
+  * The approach speed reverses and shrinks by e, with both ball and bat recoiling: J = (1+e)·v_approach / (1/m + 1/M_bat).
+  * Friction (μ = 0.5) opposes the ball sliding across the bat and stops once the ball rolls off it. Because friction acts at the ball's edge it changes the spin, which is how **undercut gives backspin and a pulled ball gets hook spin**.
+  * Check: a 90 mph pitch hit on the sweet spot with a 70 mph swing leaves at **106 mph**. That is exactly Nathan's rule exit = q·v_pitch + (1+q)·v_bat, with q = 0.23.
+
+  | Impact point | COR | Exit speed (90 mph pitch, 70 mph swing) |
+  |---|---|---|
+  | 1 in from tip | 0.15 | 60 mph |
+  | 3 in from tip | 0.26 | 75 mph |
+  | **6 in (sweet spot)** | **0.50** | **106 mph** |
+  | 9 in | 0.46 | 101 mph |
+  | 12 in | 0.33 | 84 mph |
+* **Haptics.** A sweet-spot hit gives a short, soft pulse; an off-centre hit gives a longer, stronger "sting".
 
 ### 4. Surface: bounce, friction and roll (`BallFlight.cs`, `SurfaceProperties.cs`)
-The ground is a 1 m-thick slab of grass, with an infield-clay mesh and a warning-track mesh 3 cm above it. That gap exceeds PhysX's summed contact offsets, so the ball never touches two surfaces at once. The outfield fence is a padded wall and a net sits behind the plate.
+The infield clay and warning track sit 3 cm above the grass, so the ball never touches two surfaces at once.
 
-| Surface | e (normal COR) | μ (Coulomb) | C_rr (rolling) | blade drag |
+| Surface | e (bounce) | μ (friction) | rolling resistance | grass drag |
 |---|---|---|---|---|
-| Grass | 0.45 | 0.40 | 0.18 | 0.25 s⁻¹ (3 cm blades) |
+| Grass | 0.45 | 0.40 | 0.18 | 0.25 /s |
 | Infield clay | 0.50 | 0.55 | 0.15 | — |
 | Warning track | 0.45 | 0.60 | 0.20 | — |
-| Fence padding | 0.25 | 0.50 | — | — |
-| Net | 0.10 | 0.80 | — | — |
+| Fence padding / net | 0.25 / 0.10 | 0.50 / 0.80 | — | — |
 
-* **PhysX** detects the contacts, prevents penetration and handles resting and rolling contact.
-* **Impact bounces** (normal speed above 1 m/s) use the same impulse model as the bat, with e and μ read from the surface's PhysicsMaterial. I measured PhysX alone applying almost no friction during a one-step impact: tangential speed fell 0.1% where Coulomb friction predicts 22%. A skipping ball would never slow down or pick up topspin. With the model, a bounce matches the Coulomb prediction exactly and the ball leaves spinning (Cross, *Grip-slip behaviour of a bouncing ball*, AJP 70, 2002).
-* **Rolling resistance** acts as a torque at the contact, so a rolling ball decelerates at (5/7)·C_rr·g. **Grass-blade drag** is a speed-proportional drag while the bottom of the ball is inside the 3 cm blade layer, so it also catches skipping balls between contacts. Both act on the topmost surface found by one raycast per step, so overlapping colliders can't double-count.
+* **PhysX** catches the ball at the ground (no tunnelling, see below) and handles rolling contact.
+* **Bounce.** PhysX alone applies almost no friction when a ball bounces: in a test, a 25 m/s skidding ball kept 23.3 of its 23.4 m/s along the ground. So when PhysX turns a falling ball upward at the ground, the ball replaces that result with **the same impulse model as the bat** (the ground being immovable), with e and μ from the surface's PhysicsMaterial. Now the same test ball bounces with **18.1 m/s along the ground and 3370 rpm of topspin**, exactly what Coulomb friction predicts. Walls (fence, net) keep PhysX's own bounce.
+* **Rolling.** While the ball is on or just above the ground, it slows by **RollingResistance·g + GrassDrag·speed**, using the surface directly below. Typical roll-outs: about 6–7 m from 5 m/s on grass, about 10 m on clay. A hard grounder skips and rolls about 300 ft.
 
-### 5. Environment: air and wind (`FieldEnvironment.cs`, `AeroModel.cs`)
-* **Air density** comes from the ISA barometric formula plus the ideal gas law: ρ = p/(287.05 T), p = 101325(1 − 2.25577·10⁻⁵ h)^5.25588. Presets include sea level at 20 °C (1.204 kg/m³), Denver at 1609 m and 25 °C (0.975), and a cold night at 4 °C (1.27).
-* **Wind** is specified at 10 m and scaled with a logarithmic boundary-layer profile, u(z) = u_ref·ln(z/z₀)/ln(10/z₀) with z₀ = 0.03 m for mown grass. A ball at its apex feels more wind than a grounder. Gusts vary speed (±30%) and direction (±20°) smoothly using Perlin noise. Flags in centre field and on the backstop show the live wind.
+### 5. Environment: air and wind (`FieldEnvironment.cs`)
+Each preset sets an **air density** and a steady **wind**. Densities come from the standard atmosphere and the ideal-gas law, ρ = p/(R·T):
+
+| Preset | ρ (kg/m³) | Effect on a 100 mph, 28° drive |
+|---|---|---|
+| Calm, sea level, 20 °C | 1.20 | 416 ft |
+| Wind blowing out, 10 mph | 1.20 | +33 ft |
+| Wind blowing in, 10 mph | 1.20 | −39 ft |
+| Crosswind left to right, 12 mph | 1.20 | drifts toward right field |
+| Denver, 1600 m | 0.98 | +25 ft |
+| Cold night, 4 °C | 1.27 | −8 ft |
+
+Flags in centre field and on the backstop show the wind.
+
+---
+
+## Making it playable: difficulty and hit assist
+Hitting a real 94 mph pitch in VR is very hard, so the trainer has three levels. Switch with the bat-hand stick click; Easy is the default.
+
+| Level | Machine speed | Hit zone |
+|---|---|---|
+| **Easy** | 70% (fastball ≈ 66 mph) | +6 cm around the barrel |
+| **Normal** | 85% (≈ 80 mph) | +3 cm |
+| **Pro** | 100% (94 mph) | real bat |
+
+* **Slower machine.** Both wheels run slower, so speed *and* spin scale down together. Each pitch keeps its full break: an Easy fastball still rises 16 in and runs 8 in. It's just slower.
+* **Hit zone.** The bat counts as touching the ball when the ball comes within the barrel radius **plus the bonus**. A faint yellow tube around the barrel shows this zone.
+* **Physics unchanged.** The collision is still the same impulse at the real contact direction, so how well you square the ball up still matters. A ball that only clips the edge of the zone is hit at a glancing angle, giving a pop-up or a grounder, just like a real near-miss.
+
+| Ball passes this far above the barrel's centreline | Real bat | Easy hit zone |
+|---|---|---|
+| 1 cm | 106 mph, 12° line drive | 105 mph, 6° |
+| 2.5 cm | 104 mph, 31° fly ball | 106 mph, 16° line drive |
+| 5 cm | 89 mph, 70° pop-up | 103 mph, 33° fly ball |
+| 8 cm | miss | 95 mph, 56° pop-up |
 
 ---
 
 ## Accuracy
 
-### Parameters and sources
+### Sources
 | Quantity | Value | Source |
 |---|---|---|
-| Ball mass, circumference | 0.145 kg, 9.125 in (R = 36.9 mm) | MLB Official Baseball Rules 3.01 (5–5.25 oz, 9–9.25 in) |
-| Ball moment of inertia | 0.4 mR² | uniform-sphere approximation used by Nathan |
-| C_D, C_L | as above | A. M. Nathan, trajectory calculator fits, baseball.physics.illinois.edu; cross-checked against Sawicki, Hubbard & Stronge, *AJP* 71, 1152 (2003) (C_L within ~5%) and Adair, *The Physics of Baseball* (C_D ≈ 0.35) |
-| Spin decay τ | 25 s | value used in Nathan's calculator (assumed) |
-| Bat | 34 in, 32 oz, 2.5 in barrel | MLB Rule 3.02; common pro model |
-| Ball–bat COR | 0.50 at the sweet spot | NCAA/NFHS BBCOR standard (set to match wood) |
-| Sweet spot | 6 in from the tip | Nathan, *AJP* 68, 979 (2000) |
-| Ball–bat friction | μ = 0.5 | Nathan et al., *Spin of a batted baseball*, Procedia Eng. 34 (2012) |
-| Pitch speeds and movement | see table above | Baseball Savant 2023–24 averages |
-| Release | 54 ft from the plate, 5.85 ft high | Statcast average extension and release height |
-| Bat speed (Statcast definition) | measured 6 in from the tip | Statcast bat tracking (MLB average ~72 mph) |
-| Air density | ISA + ideal gas | ISA standard atmosphere |
-| Surface e, μ | table above | estimates within published ranges; drop- and bounce-tested in-engine |
-| C_rr, blade drag | table above | **estimates** (no published baseball-on-turf data found); roll-outs reported below |
+| Ball mass, radius | 0.145 kg, 3.69 cm | MLB Official Baseball Rules 3.01 |
+| Drag coefficient | 0.35 | Adair, *The Physics of Baseball*; Nathan, *Am. J. Phys.* 76, 119 (2008) |
+| Lift coefficient | 1.5S / 0.09 + 0.6S | Sawicki, Hubbard & Stronge, *Am. J. Phys.* 71, 1152 (2003) |
+| Bat | 34 in, 2.5 in barrel | MLB Rule 3.02; common pro model |
+| Ball–bat COR | 0.50 at the sweet spot | NCAA/NFHS BBCOR standard (matches wood) |
+| Sweet spot, effective bat mass | 6 in from tip; q ≈ 0.23 | Nathan, *Am. J. Phys.* 68, 979 (2000) |
+| Ball–bat friction | 0.5 | Nathan et al., *Procedia Eng.* 34 (2012) |
+| Pitch speeds and movement | table above | Baseball Savant 2023–24 averages |
+| Release point | 54 ft from the plate, 5.85 ft high | Statcast averages |
+| Air density | ρ = p/(R·T) | standard atmosphere |
+| Surface e, μ, rolling values | tables above | estimates within published ranges, checked in the engine |
 
-### Fixed timestep: 1/120 s (8.33 ms)
-Chosen deliberately from the timestep study in [VALIDATION.md](VALIDATION.md). That study compares the PhysX scheme against an RK4 reference at 0.1 ms:
+### Fixed timestep: 1/120 s
+How far each timestep's result lands from a reference run at 0.1 ms:
 
-| dt | fastball location error | curveball location error | 400 ft drive carry error |
+| Timestep | Fastball at the plate | Curveball at the plate | 400 ft drive |
 |---|---|---|---|
-| 1/50 s (Unity default) | 23 mm | 65 mm (almost a ball diameter) | −1.04 m |
-| 1/90 s | 13 mm | 36 mm | −0.58 m |
-| **1/120 s (used)** | **10 mm** | **27 mm** | **−0.43 m** |
-| 1/240 s | 5 mm | 13 mm | −0.22 m |
+| 1/50 s (Unity default) | 24 mm | 65 mm (almost a ball's width) | 1.04 m short |
+| 1/90 s | 13 mm | 36 mm | 0.58 m short |
+| **1/120 s (used)** | **10 mm** | **27 mm** | **0.43 m short** |
+| 1/240 s | 5 mm | 13 mm | 0.21 m short |
 
-The error is first order, so halving dt halves it. At 1/120 s the integration error is about 40× smaller than the model uncertainty: C_D ± 0.03 moves the same drive ±17 ft. Running at 240 Hz would cost PhysX steps for no meaningful gain.
-
-**What would change with a different step:**
-* At **1/50 s** the curveball crosses the plate ~6.5 cm from where the RK4 reference puts it, drives fall ~1 m short, and ground impacts at 40 m/s move the ball 80 cm per step, which speculative CCD catches earlier and with a bigger gap.
-* The **bat collision does not depend on the step**. It is swept and sub-stepped, so the sub-step count scales with motion per step.
-* The **aim solver** uses the same dt as the physics, so aim stays exact at any step.
+The error halves each time the step halves. At 1/120 s it is far smaller than the uncertainty in the drag coefficient itself, so a smaller step would cost performance for nothing visible. **With a different step:** at 1/50 s a curveball arrives about 6.5 cm off and drives come up about 1 m short. The bat collision would be unaffected, because it is swept (below). The machine's aim stays exact at any step, since it simulates with the same dt.
 
 ### Tunnelling
-* **Ball vs. ground, fence and net: PhysX continuous collision detection.** I tested the modes in play mode by firing a 50 m/s ball steeply into the ground ([VALIDATION_PLAYMODE.md](VALIDATION_PLAYMODE.md)). **Discrete and ContinuousDynamic both let the ball sink 28 cm into the ground** before the solver pushed it out; the 1 m slab is what saved them. **ContinuousSpeculative stopped it at the surface**, with the correct rebound, so the ball uses speculative CCD. The trade-off is that at extreme impact speeds it can rebound a few cm early (measured 8 cm at a 43 m/s vertical impact).
-* **Ball vs. bat: our own swept test.** Bat and ball both move during a step: the ball along its PhysX path, the bat between two tracked poses. The step is sub-sampled so relative motion between samples is at most R/4 (9 mm), typically 60–70 sub-steps per 8.3 ms step. The first contact is then bisected (16 iterations) and the impulse is applied at that instant. Over 4000 random impacts at extreme speed (101 mph bat tip, 105 mph pitch), this found **every contact except 4 grazes shallower than 0.05 mm, with 0 false hits**. A plain overlap test at the end of each step missed **92%**.
+* **Ball vs. ground, fence and net: PhysX continuous collision detection, mode *ContinuousSpeculative*.** I tested it by firing a 50 m/s ball steeply into the ground. *Discrete* and *ContinuousDynamic* both let the ball sink 28 cm in before being pushed back out. *ContinuousSpeculative* stopped it at the surface.
+* **Ball vs. bat: a swept test.** In one 8.3 ms step a pitch moves about 35 cm and the bat tip about 30 cm, so checking only where they end up would let the ball pass through the bat. Instead, `BatBallCollision` splits the step into sub-steps of at most about 9 mm of relative motion (about 70 per step), finds the first one where they touch, and bisects to the exact moment.
+  * Over 4000 random hits at extreme speeds (101 mph bat tip, 105 mph pitch), it found every contact except four grazes shallower than 0.05 mm.
+  * Checking only the end of each step missed 92% of them.
 
-### What I checked, and how
-All of these come from code in the project: **Batting Trainer ▸ Run Physics Validation** writes `VALIDATION.md`, and the `PlayModeChecks` component writes `VALIDATION_PLAYMODE.md`.
+### What I checked
+These were measured with editor test scripts during development; the scripts are not part of the project.
 
-| Check | Result | Reference |
+| Check | Result | Real-world reference |
 |---|---|---|
-| 94 mph fastball, time to plate | **0.402 s**, plate speed 85.5 mph (−9.0%) | ~0.40–0.42 s; −8 to 9 mph |
-| Curveball break | IVB −10.0 in, HB +9.0 in | MLB avg ≈ −10 / +9 |
-| Drive carry: 100 mph, 28°, 2000 rpm | **407 ft**, 5.3 s hang | Statcast ≈ 390–410 ft |
-| Drive carry: 105 mph, 28°, 2200 rpm | 430 ft | ≈ 420–430 ft |
-| Same drive in Denver | +28 ft (+6.9%) | "Coors effect" ≈ +5%, 20–25 ft |
-| 10 mph wind blowing out | +33 ft (3.3 ft/mph) | rule of thumb 3–4 ft/mph |
-| Sweet-spot exit speed (90 mph pitch, 70 mph bat) | 107.1 mph, which equals q·v_p + (1+q)·v_b with q = 0.232 | Nathan: q ≈ 0.2, 105–110 mph |
-| Undercut 1 in | 26° launch, 2500 rpm backspin | fly balls 1000–3000 rpm |
-| Drop test (restitution) | measured e = 0.44 / 0.49 / 0.44 vs. set 0.45 / 0.50 / 0.45 (air drag accounts for the difference) | material values |
-| Oblique bounce (25 m/s, 20°) on grass | tangential 23.4 → 18.3 m/s and 3300 rpm (= Coulomb prediction); PhysX alone: 23.3 m/s, 0 rpm | Coulomb friction |
-| Prediction vs. measurement in play | projected carry = measured carry ± 2 ft | same integrator |
+| 94 mph fastball | reaches the plate in **0.401 s** at 85.6 mph | ~0.40–0.42 s, loses 8–9 mph |
+| Curveball break | −10 in down, +9 in sideways | MLB average −10 / +9 |
+| 100 mph, 28°, 2000 rpm drive | **416 ft** | Statcast ≈ 390–410 ft |
+| Same drive without spin | 340 ft | shows what Magnus lift adds |
+| Denver / 10 mph wind out | +25 ft / +33 ft | "Coors effect" ≈ +5%; 3–4 ft per mph of wind |
+| Sweet-spot hit | 106 mph = Nathan's formula | 105–110 mph |
+| Oblique bounce on grass | Coulomb prediction, with topspin | — |
+| Projected vs. measured carry | within 1 ft | same integrator |
 
 ---
 
-## Training loop
-* **Reps.** By default the machine auto-feeds: three amber beeps and the feed light, then a green "go". Each session is 20 pitches. Manual feed is on the off-hand trigger.
-* **Per-pitch feedback.**
-  * **Pitch panel:** pitch type, release and plate speed, spin rpm and tilt, wheel rpm, time to plate, and break (vertical/horizontal, in inches).
-  * **Strike zone:** a frame at the plate. The crossing point is marked green for strikes and red for balls.
-  * **Result panel:** exit velocity, launch angle, spray angle, bat speed at the sweet spot, smash factor, collision efficiency q, a *where-on-the-bat* bar showing distance from the sweet spot, COR, batted-ball backspin and sidespin, projected distance at contact, and measured carry, hang time, landing surface, roll-out and apex.
-  * **Misses:** "missed by X cm, ball passed ABOVE/BELOW the bat" and "timing EARLY/LATE by N ms" (peak bat speed vs. the ball reaching the ideal contact point).
-  * **Takes:** called strike, or "good take, ball" (+15 points for discipline).
-* **Hit quality.** Statcast's barrel definition (EV ≥ 98 mph with the launch-angle window widening with speed) plus simplified versions of the other buckets: solid, flare/burner, under, topped, weak, foul.
-* **Target challenges.** Each pitch can carry a target: barrel it, line drive up the middle, pull it into the gap, go the other way, hard-hit 95+ mph, or drive it 350+ ft. Directional targets are drawn on the field as a green wedge and are mirrored for left-handed batters. Meeting a target is worth +50.
-* **Session score.** Points for contact quality, target bonus, home-run bonus and a hard-hit streak bonus. Session stats show contact %, average and max EV, barrels, hard-hit balls, longest drive and good takes. The best score persists between sessions. Landing spots stay marked on the field, colour-coded by quality, with distance labels.
+## Training loop (`TrainingSession.cs`, `HitClassifier.cs`)
+* **Reps.** The machine auto-feeds: three beeps and a feed light, then the pitch. A session is 20 pitches. Manual feed is on the off-hand trigger.
+* **Pitch feedback:** speed at release and at the plate, spin and its direction, wheel rpm, time to the plate, break in inches, and the strike zone with the crossing point marked green (strike) or red (ball).
+* **Hit feedback:**
+  * exit velocity, launch angle and direction;
+  * bat speed, smash factor, collision efficiency q;
+  * a **where-on-the-bat** bar (distance from the sweet spot) and COR;
+  * backspin and sidespin;
+  * projected distance at contact, then measured carry, hang time, landing surface and roll.
+* **Miss feedback:** "missed by X cm, ball passed ABOVE/BELOW the bat" and "EARLY/LATE by N ms". Taking a ball earns +15 points for discipline.
+* **Hit quality:** Statcast's "barrel" (98+ mph with an ideal launch angle), plus solid, flare/burner, under, topped, weak and foul.
+* **Targets:** each pitch can carry a challenge: barrel it, line drive up the middle, pull it into the gap, go the other way, 95+ mph, or 350+ ft. Directional targets show as a green wedge on the field. Meeting one is worth +50.
+* **Score:** points for contact quality, targets, home runs and a hard-hit streak. Session stats show contact %, average and max exit velocity, barrels, longest drive and good takes. The best score is saved. Landing spots stay marked on the field.
 
-## Immersive audio
-Every sound is a world-positioned `AudioSource` with `spatialBlend = 1`, so it has distance attenuation and is panned relative to the head-tracked listener. The ball's air-rush also uses Doppler. All clips are synthesized at start-up (`ProceduralClips.cs`); there are no audio assets.
-* **Ball approach:** a looping air-rush on the ball itself. Its loudness follows airspeed² and its pitch follows speed, so you hear the pitch come from the machine and sweep past you.
-* **Impacts:**
-  * the **bat crack** plays at the contact point: crisp on the sweet spot, a dull ringing "thunk" from the bat's bending modes when you miss it;
-  * **bounces** where the ball lands: separate grass and clay sounds, loudness scaled by impact speed;
-  * the **fence** clangs and the **backstop net** thumps;
-  * the **machine** hums at a pitch that follows wheel rpm and thumps on release.
-* **Ambience:** wind beds in the trees around the park, louder with stronger wind, birdsong from the trees, and the countdown beeps from the machine.
+## Immersive audio (`TrainerAudio.cs`, `ProceduralClips.cs`)
+Every sound is a 3D `AudioSource` placed in the world: fully spatial, with distance fall-off, panned relative to your head. All sounds are synthesized in code.
+* **Ball:** a whoosh attached to the ball. It gets louder and higher as the ball speeds up, with Doppler, so you hear the pitch come at you.
+* **Impacts:** the crack plays at the contact point (crisp on the sweet spot, a dull ringing "thunk" off it); bounces play where the ball lands (grass and clay sound different); the fence clangs and the net thumps.
+* **Machine:** a motor hum that follows wheel speed, and a thump on release.
+* **Ambience:** wind in the trees around the park, louder with stronger wind, and birds.
 
-## Controls (controllers and headset only)
+## Controls (controllers only)
 | Hand | Input | Action |
 |---|---|---|
-| Off hand | Trigger | pitch now (manual feed) / start a new session from the summary |
+| Off hand | Trigger | pitch now / start a new session |
 | Off hand | X / A | next pitch type |
-| Off hand | Y / B | next weather/altitude preset |
+| Off hand | Y / B | next weather preset |
 | Off hand | Stick ◄ ► | pitch speed −/+ 2 mph |
 | Off hand | Stick ▲ / ▼ | auto-feed on/off / random pitch mix |
 | Off hand | Stick click | target challenges on/off |
-| Bat hand | A / X | switch batting side (bat moves to the other hand, you move to the other box) |
+| Bat hand | A / X | switch batting side |
 | Bat hand | B / Y | restart session |
-| Bat hand | Stick click | ball trail on/off |
+| Bat hand | Stick click | difficulty: Easy → Normal → Pro |
 
-There is no locomotion. You stand in the batter's box, the tracking origin is the floor, and the long-press Meta button recenters.
+There is no locomotion: you stand in the batter's box, and a long press on the Meta button recenters.
 
 ## Project layout
-`Demo2/Assets/Trainer/Scripts`:
-* `Physics/`: `BaseballSpec` (constants and sources), `AeroModel`, `TrajectorySimulator`, `BallFlight`, `BatModel`, `BatBallCollision`, `TrackedBat`, `SurfaceProperties`, `FieldEnvironment`, `WindIndicator`, `PhysicsValidation`, `PlayModeChecks`
+All code is in `Demo2/Assets/Trainer/Scripts`:
+* `Physics/`:
+  * `BaseballSpec`: constants and sources
+  * `AeroModel`: drag and Magnus
+  * `TrajectorySimulator`: flight prediction
+  * `BallFlight`: the live ball, bounces and rolling
+  * `BatModel`: bat shape and COR
+  * `BatBallCollision`: swept detection and the impulse model
+  * `TrackedBat`: the tracked implement
+  * `SurfaceProperties`, `FieldEnvironment`, `WindIndicator`
 * `Launch/PitchingMachine`
-* `Training/TrainingSession`, `HitClassifier`, `FieldGeometry`
-* `Audio/ProceduralClips`, `TrainerAudio`
+* `Training/`: `TrainingSession`, `HitClassifier`, `FieldGeometry`
+* `Audio/`: `ProceduralClips`, `TrainerAudio`
 * `UI/WorldPanel`
-* `XR/TrainerInput`, `DebugSwingBot`, an editor-only bot that swings when no headset is connected, used for automated testing
+* `XR/TrainerInput`
 
-`Demo2/Assets/Trainer/Editor`: `SceneBuilder` (**Batting Trainer ▸ Build Scene** generates the whole scene from code), `QuestBuild` (**Configure Quest Build**, **Build Quest APK**) and `ValidationMenu`.
+The scene is `Demo2/Assets/Scenes/BattingTrainer.unity`. Its generated textures, materials and meshes are in `Demo2/Assets/Trainer/Generated`.
 
 ## Deployment
-* **Settings:** Android, IL2CPP, ARM64, Vulkan, min API 32, OpenXR with the Meta Quest feature and the Oculus Touch / Quest Touch Plus / Touch Pro controller profiles.
-* **Build:** **Batting Trainer ▸ Build Quest APK** writes `Demo2/Builds/BattingTrainer.apk`.
+* **Settings:** Android, IL2CPP, ARM64, Vulkan, minimum API 32, OpenXR with the Meta Quest feature and the Touch / Touch Plus / Touch Pro controller profiles.
+* **Build:** File ▸ Build Profiles ▸ Android ▸ Build. The APK goes to `Demo2/Builds/BattingTrainer.apk`.
 * **Install:** `adb install -r BattingTrainer.apk`, or use Meta Quest Developer Hub.
 
 ## Video
@@ -208,7 +256,7 @@ _TODO: link to the GitHub Release with the APK._
 None. All textures, meshes and sounds are generated in code.
 
 ## Known limitations
-* The lift fits over-predict pitch movement slightly. To match MLB movement, the presets use active spin about 10–20% below Statcast averages.
-* The ball–bat impulse treats the bat's tangential response through the same effective mass and ignores rotation of the bat about its long axis. The COR-vs-position curve is a fitted shape, not a measured one.
-* Rolling resistance and grass-blade drag are estimates (5 m/s roll stops in 6.5 m on grass and 10.4 m on clay; an 89 mph grounder rolls ~300 ft).
-* Audio uses Unity's built-in 3D panner rather than an HRTF spatializer plugin.
+* Wind is uniform with height and steady (no gusts); spin does not decay during flight. Both are small effects that were removed to keep the model readable.
+* The bat's effective mass is a single value, the sweet-spot value. Off-centre hits lose speed through the COR falloff only.
+* Rolling resistance and grass drag are estimates; I found no published data for a baseball rolling on turf.
+* Audio uses Unity's built-in 3D panning rather than an HRTF plugin.
