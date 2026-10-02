@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace BattingTrainer
 {
-    public enum BallPhase { Held, Pitched, Batted, Dead }
+    public enum BallPhase { Held, Pitched, Batted }
 
     /// <summary>
     /// The live baseball: a PhysX Rigidbody.

@@ -10,8 +10,6 @@ namespace BattingTrainer
     {
         public const float FoulAngle = 45f;
         public const float FenceHeight = 2.44f;     // 8 ft
-        public const float InfieldDirtRadius = 29f; // ~95 ft arc from the mound
-        public const float MoundToPlate = 18.44f;   // 60 ft 6 in
 
         /// <summary>Spray angle in degrees: 0 = centre field, negative = left field, positive = right field.</summary>
         public static float Spray(Vector3 v) => Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;

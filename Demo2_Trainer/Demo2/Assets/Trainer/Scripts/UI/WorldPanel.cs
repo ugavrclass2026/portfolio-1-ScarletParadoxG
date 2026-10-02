@@ -3,28 +3,29 @@ using UnityEngine.UI;
 
 namespace BattingTrainer
 {
-    /// <summary>A world-space text board (title + rich-text body) built entirely in code.</summary>
+    /// <summary>A world-space text board (title + rich-text body on a dark background) built entirely in code.</summary>
     public class WorldPanel : MonoBehaviour
     {
-        public Text Title;
-        public Text Body;
+        const float PixelsPerMetre = 380f;   // canvas resolution: lower = larger text for a given font size
+        const float Margin = 24f;            // px
+
+        Text title, body;
         Image background;
 
+        /// <summary>Creates a panel at position, turned to face lookFrom (usually the batter's eyes).</summary>
         public static WorldPanel Create(string name, Transform parent, Vector3 position, Vector3 lookFrom,
-                                        Vector2 sizeMeters, int bodyFontSize = 34, string title = "")
+                                        Vector2 sizeMeters, int bodyFontSize, string titleText)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.position = position;
-            Vector3 fwd = position - lookFrom; fwd.y = 0f;
-            go.transform.rotation = Quaternion.LookRotation(fwd.sqrMagnitude > 1e-4f ? fwd : Vector3.forward, Vector3.up);
+            Vector3 facing = position - lookFrom; facing.y = 0f;
+            go.transform.rotation = Quaternion.LookRotation(facing.sqrMagnitude > 1e-4f ? facing : Vector3.forward, Vector3.up);
 
-            const float pxPerM = 380f;   // canvas pixels per metre: lower = larger text for a given font size
             var canvas = go.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
-            var rt = (RectTransform)go.transform;
-            rt.sizeDelta = sizeMeters * pxPerM;
-            go.transform.localScale = Vector3.one / pxPerM;
+            ((RectTransform)go.transform).sizeDelta = sizeMeters * PixelsPerMetre;
+            go.transform.localScale = Vector3.one / PixelsPerMetre;
             go.AddComponent<CanvasScaler>().dynamicPixelsPerUnit = 3f;
 
             var panel = go.AddComponent<WorldPanel>();
@@ -32,23 +33,22 @@ namespace BattingTrainer
             bg.transform.SetParent(go.transform, false);
             panel.background = bg.AddComponent<Image>();
             panel.background.color = new Color(0.03f, 0.06f, 0.1f, 0.82f);
-            Stretch((RectTransform)bg.transform, 0, 0, 0, 0);
+            Place((RectTransform)bg.transform, 0f, 0f, 0f, 0f);
 
+            // Title: a strip along the top. Body: everything below it.
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            panel.Title = MakeText(go.transform, font, Mathf.RoundToInt(bodyFontSize * 1.25f), FontStyle.Bold, TextAnchor.UpperLeft);
-            Stretch(panel.Title.rectTransform, 24, 24, 16, 0);
-            panel.Title.rectTransform.anchorMin = new Vector2(0, 1);
-            panel.Title.rectTransform.sizeDelta = new Vector2(-48, bodyFontSize * 1.8f);
-            panel.Title.rectTransform.anchoredPosition = new Vector2(0, -12);
-            panel.Title.color = new Color(1f, 0.82f, 0.35f);
-            panel.Title.text = title;
+            float titleHeight = bodyFontSize * 1.6f;
+            panel.title = MakeText(go.transform, font, Mathf.RoundToInt(bodyFontSize * 1.25f), FontStyle.Bold);
+            panel.title.color = new Color(1f, 0.82f, 0.35f);
+            panel.title.text = titleText;
+            Place(panel.title.rectTransform, Margin, Margin, Margin * 0.5f, -1f, titleHeight);
 
-            panel.Body = MakeText(go.transform, font, bodyFontSize, FontStyle.Normal, TextAnchor.UpperLeft);
-            Stretch(panel.Body.rectTransform, 24, 24, bodyFontSize * 2.1f + 12, 16);
+            panel.body = MakeText(go.transform, font, bodyFontSize, FontStyle.Normal);
+            Place(panel.body.rectTransform, Margin, Margin, Margin * 0.5f + titleHeight, Margin * 0.5f);
             return panel;
         }
 
-        static Text MakeText(Transform parent, Font font, int size, FontStyle style, TextAnchor anchor)
+        static Text MakeText(Transform parent, Font font, int size, FontStyle style)
         {
             var go = new GameObject("Text", typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -56,7 +56,7 @@ namespace BattingTrainer
             t.font = font;
             t.fontSize = size;
             t.fontStyle = style;
-            t.alignment = anchor;
+            t.alignment = TextAnchor.UpperLeft;
             t.supportRichText = true;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Truncate;
@@ -65,20 +65,25 @@ namespace BattingTrainer
             return t;
         }
 
-        static void Stretch(RectTransform rt, float left, float right, float top, float bottom)
+        /// <summary>
+        /// Positions a rect inside the panel with margins (px). With height > 0 it is a strip of that
+        /// height hanging from the top margin; otherwise it stretches down to the bottom margin.
+        /// </summary>
+        static void Place(RectTransform rt, float left, float right, float top, float bottom, float height = 0f)
         {
-            rt.anchorMin = Vector2.zero;
+            rt.anchorMin = height > 0f ? new Vector2(0f, 1f) : Vector2.zero;
             rt.anchorMax = Vector2.one;
-            rt.offsetMin = new Vector2(left, bottom);
+            rt.offsetMin = new Vector2(left, height > 0f ? -(top + height) : bottom);
             rt.offsetMax = new Vector2(-right, -top);
         }
 
-        public void Set(string title, string body)
+        /// <summary>Sets the title and/or body text (null leaves that part unchanged).</summary>
+        public void Set(string titleText, string bodyText)
         {
-            if (title != null) Title.text = title;
-            if (body != null) Body.text = body;
+            if (titleText != null) title.text = titleText;
+            if (bodyText != null) body.text = bodyText;
         }
 
-        public void Tint(Color c) { if (background) background.color = c; }
+        public void Tint(Color c) => background.color = c;
     }
 }

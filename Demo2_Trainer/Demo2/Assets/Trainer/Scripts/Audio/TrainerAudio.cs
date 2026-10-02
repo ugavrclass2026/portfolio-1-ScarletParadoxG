@@ -84,7 +84,7 @@ namespace BattingTrainer
             nextBird = Time.time + 3f;
         }
 
-        public static AudioSource Make3D(GameObject host, AudioClip clip, bool loop, float minDist, float maxDist)
+        static AudioSource Make3D(GameObject host, AudioClip clip, bool loop, float minDist, float maxDist)
         {
             var s = host.AddComponent<AudioSource>();
             s.clip = clip;
@@ -100,7 +100,7 @@ namespace BattingTrainer
             return s;
         }
 
-        public void PlayAt(AudioClip clip, Vector3 pos, float volume, float pitch = 1f, float minDist = 2f)
+        void PlayAt(AudioClip clip, Vector3 pos, float volume, float pitch = 1f, float minDist = 2f)
         {
             if (clip == null) return;
             var s = pool[poolNext];

@@ -7,14 +7,12 @@ namespace BattingTrainer
     {
         public Vector3 P;      // grip position
         public Quaternion Q;   // grip rotation
-        public float T;
         public bool Valid;
 
         public static BatPose Lerp(in BatPose a, in BatPose b, float s) => new BatPose
         {
             P = Vector3.Lerp(a.P, b.P, s),
             Q = Quaternion.Slerp(a.Q, b.Q, s),
-            T = Mathf.Lerp(a.T, b.T, s),
             Valid = true
         };
     }
@@ -89,7 +87,6 @@ namespace BattingTrainer
         public struct ImpulseResult
         {
             public Vector3 VelocityOut, SpinOut;
-            public bool Sliding;
         }
 
         /// <summary>
@@ -130,8 +127,7 @@ namespace BattingTrainer
             return new ImpulseResult
             {
                 VelocityOut = ballVelocity + J / m,
-                SpinOut = ballSpin + Vector3.Cross(r, J) / I,
-                Sliding = mu * jNormal < jToRoll
+                SpinOut = ballSpin + Vector3.Cross(r, J) / I
             };
         }
     }

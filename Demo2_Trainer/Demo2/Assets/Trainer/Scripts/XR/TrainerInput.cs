@@ -59,7 +59,6 @@ namespace BattingTrainer
         }
 
         public bool Pressed(Hand h, ControllerButton b) => buttons != null && buttons[(int)h, (int)b].WasPressedThisFrame();
-        public bool Held(Hand h, ControllerButton b) => buttons != null && buttons[(int)h, (int)b].IsPressed();
         public Vector2 Stick(Hand h) => sticks != null ? sticks[(int)h].ReadValue<Vector2>() : Vector2.zero;
 
         public void Haptic(Hand h, float amplitude, float duration)
@@ -70,26 +69,27 @@ namespace BattingTrainer
             OpenXRInput.SendHapticImpulse(a, Mathf.Clamp01(amplitude), duration);
         }
 
-        // Stick "flicks" -> discrete steps, so the thumbstick can be used as a 4-way menu.
-        readonly int[] lastStickDir = new int[2];
+        // Thumbstick used as a 4-way menu: StickFlick returns +1/-1 once, on the frame the stick is
+        // pushed past 70% along an axis. It must return to near the centre before it can step again.
+        readonly Vector2Int[] stickHeld = new Vector2Int[2];
+        readonly Vector2Int[] stickStep = new Vector2Int[2];
+        readonly int[] stickFrame = new int[2];
 
-        /// <summary>Returns -1/+1 once per flick on the given axis (0 = x, 1 = y), else 0.</summary>
+        /// <summary>+1 / -1 on the frame the stick is flicked along the axis (0 = left/right, 1 = up/down), else 0.</summary>
         public int StickFlick(Hand h, int axis)
         {
-            Vector2 s = Stick(h);
-            int dir = 0;
-            if (s.magnitude > 0.7f)
-                dir = Mathf.Abs(s.x) > Mathf.Abs(s.y) ? (s.x > 0 ? 1 : 2) : (s.y > 0 ? 3 : 4);
-            else if (s.magnitude > 0.3f) dir = lastStickDir[(int)h]; // hysteresis
-            int prev = lastStickDir[(int)h];
-            if (Time.frameCount != lastFlickFrame[(int)h]) { lastStickDir[(int)h] = dir; lastFlickFrame[(int)h] = Time.frameCount; prevDir[(int)h] = prev; }
-            int p = prevDir[(int)h];
-            int cur = lastStickDir[(int)h];
-            if (cur == p || cur == 0) return 0;
-            if (axis == 0) return cur == 1 ? 1 : cur == 2 ? -1 : 0;
-            return cur == 3 ? 1 : cur == 4 ? -1 : 0;
+            int i = (int)h;
+            if (stickFrame[i] != Time.frameCount)            // update once per frame for both axes
+            {
+                stickFrame[i] = Time.frameCount;
+                Vector2 s = Stick(h);
+                var dir = Vector2Int.zero;
+                if (Mathf.Abs(s.x) > 0.7f && Mathf.Abs(s.x) > Mathf.Abs(s.y)) dir.x = s.x > 0f ? 1 : -1;
+                else if (Mathf.Abs(s.y) > 0.7f) dir.y = s.y > 0f ? 1 : -1;
+                stickStep[i] = dir != Vector2Int.zero && dir != stickHeld[i] ? dir : Vector2Int.zero;
+                if (dir != Vector2Int.zero || s.magnitude < 0.3f) stickHeld[i] = dir;
+            }
+            return axis == 0 ? stickStep[i].x : stickStep[i].y;
         }
-        readonly int[] lastFlickFrame = new int[2];
-        readonly int[] prevDir = new int[2];
     }
 }

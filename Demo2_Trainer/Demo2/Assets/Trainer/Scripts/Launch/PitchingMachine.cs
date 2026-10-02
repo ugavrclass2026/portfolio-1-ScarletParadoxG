@@ -16,7 +16,6 @@ namespace BattingTrainer
     {
         public PitchType Type;
         public Vector3 ReleasePos, ReleaseVel, Spin;
-        public Vector3 Target;
         public float TopWheelRpm, BottomWheelRpm;
         public float ReleaseTime;
         public float PredictedTimeToPlate;
@@ -64,7 +63,6 @@ namespace BattingTrainer
         public bool RandomMix;
         [Range(0f, 1f)] public float StrikeRate = 0.75f;
 
-        public PitchInfo LastPitch { get; private set; }
         public event Action<PitchInfo> Pitched;
 
         float topRpm, bottomRpm, shownTopRpm, shownBottomRpm;
@@ -190,7 +188,6 @@ namespace BattingTrainer
                 ReleasePos = ReleasePoint,
                 ReleaseVel = velocity,
                 Spin = spin,
-                Target = target,
                 TopWheelRpm = topRpm,
                 BottomWheelRpm = bottomRpm,
                 ReleaseTime = Time.time,
@@ -200,7 +197,6 @@ namespace BattingTrainer
             };
             TurnHead(dir, type.TiltClock);
             Ball.Launch(ReleasePoint, velocity, spin);
-            LastPitch = info;
             Pitched?.Invoke(info);
             return info;
         }

@@ -64,7 +64,9 @@ namespace BattingTrainer
         public Vector3 GripVelocity { get; private set; }
         public Vector3 GripAngularVelocity { get; private set; }
         public float SweetSpotSpeed { get; private set; }
-        public Transform Grip => BatHand == Hand.Right ? RightGrip : LeftGrip;
+        /// <summary>What the bat is attached to: the bat-hand controller, or a stand-in (the "play for me" swing).</summary>
+        public Transform Grip => gripOverride != null ? gripOverride : (BatHand == Hand.Right ? RightGrip : LeftGrip);
+        Transform gripOverride;
 
         // last three tracked samples (0 = newest)
         readonly Vector3[] samplePos = new Vector3[3];
@@ -100,7 +102,19 @@ namespace BattingTrainer
         public void SetHand(Hand hand)
         {
             BatHand = hand;
-            sampleCount = 0;
+            Reattach();
+        }
+
+        /// <summary>Attach the bat to another transform instead of the controller (null = back to the hand).</summary>
+        public void SetGripOverride(Transform grip)
+        {
+            gripOverride = grip;
+            Reattach();
+        }
+
+        void Reattach()
+        {
+            sampleCount = 0;                         // old samples belong to the previous grip
             prevPose.Valid = currPose.Valid = false;
             AttachVisual();
         }
@@ -172,7 +186,7 @@ namespace BattingTrainer
             float dt = Mathf.Clamp(t - sampleTime[0], -0.03f, 0.03f);
             Vector3 w = GripAngularVelocity;
             Quaternion turn = Quaternion.AngleAxis(w.magnitude * dt * Mathf.Rad2Deg, w.sqrMagnitude > 1e-8f ? w.normalized : Vector3.up);
-            return new BatPose { P = samplePos[0] + GripVelocity * dt, Q = turn * sampleRot[0], T = t, Valid = true };
+            return new BatPose { P = samplePos[0] + GripVelocity * dt, Q = turn * sampleRot[0], Valid = true };
         }
 
         // ------------------------------------------------------------ physics step
