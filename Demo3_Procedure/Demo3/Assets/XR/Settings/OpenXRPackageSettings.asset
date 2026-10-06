@@ -687,25 +687,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.XR.OpenXR::UnityEngine.XR.OpenXR.OpenXRSettings
   features:
   - {fileID: 4235859590759684406}
-  - {fileID: 605186070522664578}
-  - {fileID: -3317483286149994809}
+  - {fileID: 6377421659092557463}
+  - {fileID: 6877843448360003266}
   - {fileID: 6964790202608188133}
   - {fileID: 5141543486978228152}
-  - {fileID: -2209631373593233542}
+  - {fileID: 378641992599655499}
   - {fileID: 6463339644314612185}
   - {fileID: -2304288324103102462}
   - {fileID: -910362948688157681}
   - {fileID: 3978154129945068004}
-  - {fileID: -8086610856893849753}
-  - {fileID: -4325179311107253713}
+  - {fileID: -4653912087969500071}
+  - {fileID: 1451058017223952717}
   - {fileID: -4624908783230592797}
-  - {fileID: -6991238874037356206}
+  - {fileID: -2401008379987553268}
   - {fileID: 3058583949443183535}
-  - {fileID: -6795095509721458992}
+  - {fileID: 5558570576956856437}
   - {fileID: -1845143990747430744}
   - {fileID: 2270133722190084929}
   - {fileID: -542905064227343226}
-  - {fileID: 4107346456228098498}
+  - {fileID: 4359733997877946765}
   - {fileID: -3054190778147078829}
   - {fileID: -3296454242445398388}
   customLoaderName: 
@@ -716,7 +716,7 @@ MonoBehaviour:
     m_List: 00000000
   m_depthSubmissionMode: 0
   m_spacewarpMotionVectorTextureFormat: 0
-  m_optimizeBufferDiscards: 0
+  m_optimizeBufferDiscards: 1
   m_symmetricProjection: 0
   m_optimizeMultiviewRenderRegions: 0
   m_multiviewRenderRegionsOptimizationMode: 0
@@ -919,7 +919,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: feeef8d85de8db242bdda70cc7ff5acd, type: 3}
   m_Name: OculusTouchControllerProfile Android
   m_EditorClassIdentifier: Unity.XR.OpenXR::UnityEngine.XR.OpenXR.Features.Interactions.OculusTouchControllerProfile
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Oculus Touch Controller Profile
   version: 0.0.1
   featureIdInternal: com.unity.openxr.feature.input.oculustouch
@@ -1280,10 +1280,10 @@ MonoBehaviour:
   - {fileID: 7794864445963074548}
   - {fileID: 3852740668063474245}
   - {fileID: -9155701421302612067}
-  - {fileID: -5629411749734024693}
+  - {fileID: 2569955782641939604}
   - {fileID: 7745399684349607135}
-  - {fileID: 4864826720537178645}
-  - {fileID: -5528531439009130863}
+  - {fileID: 6176867402492088523}
+  - {fileID: 318127592899207090}
   - {fileID: -4005610756403703632}
   - {fileID: -648912161167440978}
   - {fileID: -5968076686300450870}

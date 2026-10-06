@@ -81,6 +81,10 @@ mono_crash.*
 *.unitypackage.meta
 *.app
 
+# Burst / IL2CPP debug folders written next to the project by player builds
+*_BurstDebugInformation_DoNotShip/
+*_BackUpThisFolder_ButDontShipItWithYourGame/
+
 # Crashlytics generated file
 crashlytics-build.properties
 
