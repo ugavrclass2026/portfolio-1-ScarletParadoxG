@@ -4,8 +4,9 @@ using UnityEngine;
 
 /// <summary>
 /// Container 2: the safe with a numpad. The screen shows four colored blanks.
-/// The player finds the four colored numbers hidden in the wall safe and types them in the blanks' color order.
-/// A wrong code shows "WRONG" and clears so the player can try again.
+/// A new random code is picked every game and written on the four colored labels hidden in the wall safe.
+/// The player types the digits in the blanks' color order. A wrong code shows "WRONG" and clears.
+/// The right code unlatches the door, which the player then pulls open by its handle.
 /// </summary>
 public class NumpadSafe : MonoBehaviour
 {
@@ -16,15 +17,29 @@ public class NumpadSafe : MonoBehaviour
 
     [Tooltip("The four blanks on the screen, left to right.")]
     public TMP_Text[] blanks;
+    [Tooltip("The hidden colored numbers, in the same color order as the blanks.")]
+    public TMP_Text[] codeLabels;
     public TMP_Text statusText;
 
-    [Tooltip("Digits matching the blanks' colors, left to right.")]
-    public string correctCode = "6184";
-
     public HingedDoor door;
+    [Tooltip("Degrees the door must be opened for this stage to count as done.")]
+    public float openedAngle = 60f;
 
+    string correctCode = "";
     string typedCode = "";
     bool showingResult;
+    bool unlocked;
+
+    void Awake()
+    {
+        // Pick a random digit for each colored blank and write it on the matching hidden label.
+        for (int i = 0; i < blanks.Length; i++)
+        {
+            int digit = Random.Range(0, 10);
+            correctCode += digit.ToString();
+            codeLabels[i].text = digit.ToString();
+        }
+    }
 
     void Start()
     {
@@ -39,8 +54,14 @@ public class NumpadSafe : MonoBehaviour
         UpdateScreen();
     }
 
-    // The keypad only works while this is the current container and no result is on screen.
-    bool CanType => GameManager.Instance.IsCurrent(GameState.EnterCode) && !showingResult;
+    void Update()
+    {
+        if (unlocked && GameManager.Instance.IsCurrent(GameState.EnterCode) && door.Angle >= openedAngle)
+            GameManager.Instance.CompleteStage(GameState.EnterCode);
+    }
+
+    // The keypad only works while this is the current container, the code is not yet right, and no result is on screen.
+    bool CanType => GameManager.Instance.IsCurrent(GameState.EnterCode) && !unlocked && !showingResult;
 
     void TypeDigit(int digit)
     {
@@ -66,18 +87,18 @@ public class NumpadSafe : MonoBehaviour
             return;
 
         if (typedCode == correctCode)
-            OpenSafe();
+            AcceptCode();
         else
             StartCoroutine(ShowWrongCode());
     }
 
-    void OpenSafe()
+    void AcceptCode()
     {
-        showingResult = true;
+        unlocked = true;
         statusText.text = "OPEN";
         statusText.color = Color.green;
-        door.SwingOpen();
-        GameManager.Instance.CompleteStage(GameState.EnterCode);
+        Sounds.Play(Sounds.Correct, statusText.transform.position);
+        door.Unlock();
     }
 
     IEnumerator ShowWrongCode()
@@ -85,6 +106,7 @@ public class NumpadSafe : MonoBehaviour
         showingResult = true;
         statusText.text = "WRONG";
         statusText.color = Color.red;
+        Sounds.Play(Sounds.Wrong, statusText.transform.position);
 
         yield return new WaitForSeconds(1.5f);
 

@@ -44,6 +44,7 @@ public class PuzzleTile : MonoBehaviour
     {
         grid.Remove(this);
         transform.SetParent(startParent, true);
+        body.interpolation = RigidbodyInterpolation.Interpolate;
     }
 
     void OnReleased(Grabbable g)
@@ -56,6 +57,11 @@ public class PuzzleTile : MonoBehaviour
     public void SnapTo(Pose pose, Transform newParent)
     {
         body.isKinematic = true;
+
+        // Interpolation smooths a body between physics steps using its own physics position, which ignores
+        // movement of the parent. Without turning it off, placed tiles lag behind the sliding panel.
+        body.interpolation = RigidbodyInterpolation.None;
+
         transform.SetPositionAndRotation(pose.position, pose.rotation);
         transform.SetParent(newParent, true);
     }

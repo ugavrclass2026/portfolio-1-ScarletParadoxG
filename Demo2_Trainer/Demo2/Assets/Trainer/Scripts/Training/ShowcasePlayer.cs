@@ -5,7 +5,9 @@ namespace BattingTrainer
     /// <summary>
     /// "Play for me": one scripted practice session in which the bat swings by itself, to show off the
     /// physics on video (sweet spot vs. end of the bat, backspin fly balls, topspin grounders, pulled
-    /// and opposite-field hits, a miss and a take).
+    /// and opposite-field hits, a miss, a take, and the same swing with and without wind).
+    /// While it runs it chooses the pitch type and weather and swings the real bat (no hit-assist zone);
+    /// afterwards the player's own pitch type and weather are put back.
     ///
     /// The script only moves a stand-in for the controller (the "grip"). Everything after that is the
     /// normal game: TrackedBat works out the bat's velocity from this grip's poses, sweeps it against
@@ -27,6 +29,7 @@ namespace BattingTrainer
             public float AngleDeg;      // bat angle at contact: + = out in front (pull), - = late (opposite field)
             public float EarlyMs;       // swing this much too early (for the miss)
             public float BatSpeed;      // m/s at the sweet spot (MLB average ~32)
+            public int Weather;         // index into FieldEnvironment.Presets (0 = calm)
         }
 
         static readonly Rep[] Reps =
@@ -41,6 +44,7 @@ namespace BattingTrainer
             new Rep { Label = "Ball off the plate: take it", Pitch = 0, Inside = -0.5f, Height = 0.5f },
             new Rep { Label = "Jammed near the handle - another thunk", Pitch = 1, Inside = 0.12f, Height = 0.5f, Swing = true, HitPoint = -0.36f, Under = 0.012f, AngleDeg = 8f, BatSpeed = 32f },
             new Rep { Label = "Barrel it", Pitch = 0, Height = 0.55f, Swing = true, Under = 0.02f, AngleDeg = 6f, BatSpeed = 36f },
+            new Rep { Label = "Same swing, 10 mph wind blowing out: it carries further", Pitch = 0, Height = 0.55f, Swing = true, Under = 0.02f, AngleDeg = 6f, BatSpeed = 36f, Weather = 1 },
         };
 
         const float HandRadius = 0.25f;      // m, circle the hands travel around
@@ -58,7 +62,10 @@ namespace BattingTrainer
 
         Transform grip;
         int repIndex;
-        float savedHitZone;
+
+        // the player's settings, put back by End() (the session re-applies the hit zone)
+        int savedPitchIndex, savedWeather;
+        bool savedRandomMix;
 
         // swing plan for the current pitch
         bool swingPlanned;
@@ -71,8 +78,11 @@ namespace BattingTrainer
         {
             if (grip == null) grip = new GameObject("ShowcaseGrip").transform;
             SetStance();
-            savedHitZone = Bat.HitZoneBonus;
+            savedPitchIndex = Machine.PitchIndex;
+            savedRandomMix = Machine.RandomMix;
+            savedWeather = Environment.PresetIndex;
             Bat.HitZoneBonus = 0f;            // real bat, so every planned hit lands where it is aimed
+            Machine.RandomMix = false;
             Bat.SetGripOverride(grip);
             swingPlanned = false;
             Active = true;
@@ -84,16 +94,18 @@ namespace BattingTrainer
             if (!Active) return;
             Machine.Pitched -= PlanSwing;
             Bat.SetGripOverride(null);
-            Bat.HitZoneBonus = savedHitZone;
+            Machine.PitchIndex = savedPitchIndex;
+            Machine.RandomMix = savedRandomMix;
+            Environment.PresetIndex = savedWeather;
             Active = false;
         }
 
-        /// <summary>Selects the pitch type for rep i (called before the machine loads the ball).</summary>
+        /// <summary>Selects the pitch type and weather for rep i (called before the machine loads the ball).</summary>
         public void SetupRep(int i)
         {
             repIndex = Mathf.Clamp(i, 0, Reps.Length - 1);
-            Machine.RandomMix = false;
             Machine.PitchIndex = Reps[repIndex].Pitch;
+            if (Environment.PresetIndex != Reps[repIndex].Weather) Environment.PresetIndex = Reps[repIndex].Weather;
         }
 
         /// <summary>Where the machine should aim this rep's pitch.</summary>

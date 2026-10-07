@@ -2,31 +2,57 @@ using UnityEngine;
 
 namespace BattingTrainer
 {
-    public enum SurfaceKind { Grass, Dirt, WarningTrack, Fence, Net, Other }
+    // Order matters: the fence and net components store this as a number in the scene.
+    public enum SurfaceKind { Grass, Clay, WarningTrack, Fence, Net }
 
     /// <summary>
-    /// A ground or wall surface. Bounciness (restitution) and friction live in the collider's
-    /// PhysicsMaterial; this adds how quickly a ball rolling or skipping along it slows down,
-    /// and tells the audio and the session what the ball hit.
+    /// Tags a wall collider (outfield fence, backstop net) with what it is, so the audio and the
+    /// session know what the ball hit. PhysX bounces the ball off walls using the collider's PhysicsMaterial.
     /// </summary>
     public class SurfaceProperties : MonoBehaviour
     {
-        public SurfaceKind Kind = SurfaceKind.Grass;
+        public SurfaceKind Kind = SurfaceKind.Fence;
+    }
 
-        [Tooltip("Rolling resistance: constant deceleration = RollingResistance * g.")]
-        public float RollingResistance = 0.2f;
+    /// <summary>
+    /// How the ground surfaces treat the ball. The ground is one flat collider; which of these
+    /// applies at a point comes from FieldGeometry.GroundAt.
+    ///  * Bounciness (e) and Friction (mu) are used by BallFlight's ground bounce.
+    ///  * RollingResistance and GrassDrag slow a ball rolling or skipping along the surface:
+    ///    deceleration = RollingResistance * g + GrassDrag * speed.
+    /// </summary>
+    public readonly struct GroundSurface
+    {
+        public readonly SurfaceKind Kind;
+        public readonly float Bounciness, Friction, RollingResistance, GrassDrag;
 
-        [Tooltip("Extra speed-proportional drag (1/s) from grass blades: deceleration = GrassDrag * speed.")]
-        public float GrassDrag = 0f;
+        GroundSurface(SurfaceKind kind, float bounciness, float friction, float rollingResistance, float grassDrag)
+        {
+            Kind = kind; Bounciness = bounciness; Friction = friction;
+            RollingResistance = rollingResistance; GrassDrag = grassDrag;
+        }
 
-        public string DisplayName => Kind switch
+        public static readonly GroundSurface Grass = new GroundSurface(SurfaceKind.Grass, 0.45f, 0.40f, 0.18f, 0.25f);
+        public static readonly GroundSurface Clay = new GroundSurface(SurfaceKind.Clay, 0.50f, 0.55f, 0.15f, 0f);
+        public static readonly GroundSurface WarningTrack = new GroundSurface(SurfaceKind.WarningTrack, 0.45f, 0.60f, 0.20f, 0f);
+
+        public static GroundSurface At(Vector3 p) => FieldGeometry.GroundAt(p) switch
+        {
+            SurfaceKind.Clay => Clay,
+            SurfaceKind.WarningTrack => WarningTrack,
+            _ => Grass
+        };
+    }
+
+    public static class SurfaceKindExtensions
+    {
+        public static string DisplayName(this SurfaceKind kind) => kind switch
         {
             SurfaceKind.Grass => "grass",
-            SurfaceKind.Dirt => "infield clay",
+            SurfaceKind.Clay => "infield clay",
             SurfaceKind.WarningTrack => "warning track",
             SurfaceKind.Fence => "fence",
-            SurfaceKind.Net => "net",
-            _ => "ground"
+            _ => "net"
         };
     }
 }

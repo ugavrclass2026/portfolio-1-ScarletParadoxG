@@ -66,6 +66,7 @@ public class TileGrid : MonoBehaviour
             return;
 
         tile.SnapTo(pose, facePanel.transform);
+        Sounds.Play(Sounds.Clack, pose.position);
         foreach (Vector2Int cell in CellsCovered(tile, pose))
             cellOwners[cell.x, cell.y] = tile;
 

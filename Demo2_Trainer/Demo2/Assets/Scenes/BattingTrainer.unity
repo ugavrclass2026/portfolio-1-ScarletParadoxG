@@ -371,7 +371,6 @@ GameObject:
   - component: {fileID: 48864772}
   - component: {fileID: 48864771}
   - component: {fileID: 48864770}
-  - component: {fileID: 48864769}
   m_Layer: 0
   m_Name: Grass
   m_TagString: Untagged
@@ -394,21 +393,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 880833826}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &48864769
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 48864767}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 79f40ce52a4a58b419d0b82bc37a81ef, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
-  Kind: 0
-  RollingResistance: 0.18
-  GrassDrag: 0.25
 --- !u!65 &48864770
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1092,8 +1076,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 318f003e8be464847be253d5b8cd8627, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.WorldPanel
-  Title: {fileID: 1640059925}
-  Body: {fileID: 1969402412}
 --- !u!114 &121821582
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1194,8 +1176,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 318f003e8be464847be253d5b8cd8627, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.WorldPanel
-  Title: {fileID: 1848736965}
-  Body: {fileID: 963765628}
 --- !u!114 &125699836
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2401,8 +2381,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &184565555
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2529,8 +2507,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &187495097
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -3741,8 +3717,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &273165188
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -4207,8 +4181,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &301213947
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -4335,8 +4307,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &302059083
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -5047,8 +5017,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &314300871
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -6225,7 +6193,7 @@ Transform:
   m_GameObject: {fileID: 422600014}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.9783, y: 0.033999998, z: 1.1309}
+  m_LocalPosition: {x: -0.9783, y: 0.003, z: 1.1309}
   m_LocalScale: {x: 1.22, y: 0.004, z: 0.06}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -6750,7 +6718,7 @@ Transform:
   m_GameObject: {fileID: 476860243}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.38268346, z: -0, w: 0.9238795}
-  m_LocalPosition: {x: -35.023, y: 0.02, z: 35.022995}
+  m_LocalPosition: {x: -35.023, y: 0.003, z: 35.022995}
   m_LocalScale: {x: 0.08, y: 0.004, z: 99.06}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -6990,8 +6958,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 318f003e8be464847be253d5b8cd8627, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.WorldPanel
-  Title: {fileID: 508073329}
-  Body: {fileID: 1289512470}
 --- !u!114 &500544740
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7574,8 +7540,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &541815451
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -8352,96 +8316,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 590543009}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1 &602808270
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 602808271}
-  - component: {fileID: 602808273}
-  - component: {fileID: 602808272}
-  m_Layer: 0
-  m_Name: Mound
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &602808271
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 602808270}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.03, z: 18.44}
-  m_LocalScale: {x: 5.4, y: 0.03, z: 5.4}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 880833826}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &602808272
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 602808270}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: f496058964290144fbdc3b4a418218cc, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 1
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &602808273
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 602808270}
-  m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &606547528
 GameObject:
   m_ObjectHideFlags: 0
@@ -8920,7 +8794,7 @@ Transform:
   m_GameObject: {fileID: 642487967}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.36830002, y: 0.033999998, z: 0.2159}
+  m_LocalPosition: {x: 0.36830002, y: 0.003, z: 0.2159}
   m_LocalScale: {x: 0.06, y: 0.004, z: 1.83}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -9031,8 +8905,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &653324847
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -10441,7 +10313,7 @@ Transform:
   m_GameObject: {fileID: 784028435}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -1.5883, y: 0.033999998, z: 0.2159}
+  m_LocalPosition: {x: -1.5883, y: 0.003, z: 0.2159}
   m_LocalScale: {x: 0.06, y: 0.004, z: 1.83}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -11156,8 +11028,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &848727436
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -11335,6 +11205,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 880833826}
+  - component: {fileID: 880833827}
   m_Layer: 0
   m_Name: Field
   m_TagString: Untagged
@@ -11363,7 +11234,6 @@ Transform:
   - {fileID: 801599721}
   - {fileID: 1518170183}
   - {fileID: 793871712}
-  - {fileID: 602808271}
   - {fileID: 45018150}
   - {fileID: 606547529}
   - {fileID: 142506447}
@@ -11384,6 +11254,22 @@ Transform:
   - {fileID: 340254437}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &880833827
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 880833825}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0a5eadc9104bd14ebbfa471bb005366, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.GroundLayers
+  Grass: {fileID: 48864771}
+  Surfaces:
+  - {fileID: 2080461823}
+  - {fileID: 1251922255}
 --- !u!1 &882276554
 GameObject:
   m_ObjectHideFlags: 0
@@ -11686,7 +11572,6 @@ MonoBehaviour:
   XROrigin: {fileID: 38616432}
   Head: {fileID: 303192463}
   UnlitMaterial: {fileID: 2100000, guid: 7b3ecb194f94c16458e4f7ee7977b09c, type: 2}
-  TransparentMaterial: {fileID: 2100000, guid: 9c7d4eb12fc68214983560543a689352, type: 2}
   MachineLight: {fileID: 613375305}
   StrikeZoneLines: {fileID: 176628179}
   Trail: {fileID: 312006458}
@@ -13171,8 +13056,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &1086216396
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -13299,8 +13182,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &1092199748
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -14265,8 +14146,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &1232717324
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -14390,8 +14269,6 @@ GameObject:
   - component: {fileID: 1251922252}
   - component: {fileID: 1251922256}
   - component: {fileID: 1251922255}
-  - component: {fileID: 1251922254}
-  - component: {fileID: 1251922253}
   m_Layer: 0
   m_Name: WarningTrack
   m_TagString: Untagged
@@ -14408,49 +14285,12 @@ Transform:
   m_GameObject: {fileID: 1251922251}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: -0.03, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 880833826}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1251922253
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1251922251}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 79f40ce52a4a58b419d0b82bc37a81ef, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
-  Kind: 2
-  RollingResistance: 0.2
-  GrassDrag: 0
---- !u!64 &1251922254
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1251922251}
-  m_Material: {fileID: 13400000, guid: 16b1df2a76ddb9146b07a74d4fcfde24, type: 2}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 8cb5a24c0676aa34ebd81274b28cd6c1, type: 2}
 --- !u!23 &1251922255
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -14970,8 +14810,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &1292458035
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -15255,8 +15093,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &1318545869
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -15452,7 +15288,7 @@ Transform:
   m_GameObject: {fileID: 1342122689}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.38268346, z: -0, w: 0.9238795}
-  m_LocalPosition: {x: 35.023, y: 0.02, z: 35.022995}
+  m_LocalPosition: {x: 35.023, y: 0.003, z: 35.022995}
   m_LocalScale: {x: 0.08, y: 0.004, z: 99.06}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -15568,8 +15404,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 318f003e8be464847be253d5b8cd8627, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.WorldPanel
-  Title: {fileID: 215706000}
-  Body: {fileID: 1741801645}
 --- !u!114 &1343023939
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15755,8 +15589,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &1351908178
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -16515,8 +16347,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &1396267453
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -16950,7 +16780,7 @@ Transform:
   m_GameObject: {fileID: 1421793077}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.36830002, y: 0.033999998, z: 0.2159}
+  m_LocalPosition: {x: -0.36830002, y: 0.003, z: 0.2159}
   m_LocalScale: {x: 0.06, y: 0.004, z: 1.83}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -17673,8 +17503,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &1516887644
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -17891,8 +17719,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 4
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &1556680653
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -18462,7 +18288,7 @@ Transform:
   m_GameObject: {fileID: 1608254211}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.9783, y: 0.033999998, z: 1.1309}
+  m_LocalPosition: {x: 0.9783, y: 0.003, z: 1.1309}
   m_LocalScale: {x: 1.22, y: 0.004, z: 0.06}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -18845,7 +18671,7 @@ Transform:
   m_GameObject: {fileID: 1650865361}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.9783, y: 0.033999998, z: -0.6991}
+  m_LocalPosition: {x: -0.9783, y: 0.003, z: -0.6991}
   m_LocalScale: {x: 1.22, y: 0.004, z: 0.06}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -19136,8 +18962,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &1677032118
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -20097,8 +19921,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &1747944796
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -20266,8 +20088,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &1793179137
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -20484,8 +20304,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &1800824559
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -20736,8 +20554,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &1821948932
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -21207,8 +21023,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 318f003e8be464847be253d5b8cd8627, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.WorldPanel
-  Title: {fileID: 1411439838}
-  Body: {fileID: 823294299}
 --- !u!114 &1847984699
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21383,8 +21197,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &1849272898
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -21580,7 +21392,7 @@ Transform:
   m_GameObject: {fileID: 1855109118}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.9783, y: 0.033999998, z: -0.6991}
+  m_LocalPosition: {x: 0.9783, y: 0.003, z: -0.6991}
   m_LocalScale: {x: 1.22, y: 0.004, z: 0.06}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -21871,8 +21683,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &1879609084
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -23428,8 +23238,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &2002049513
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -23894,8 +23702,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &2033910142
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -24361,7 +24167,7 @@ Transform:
   m_GameObject: {fileID: 2059852532}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 1.5883, y: 0.033999998, z: 0.2159}
+  m_LocalPosition: {x: 1.5883, y: 0.003, z: 0.2159}
   m_LocalScale: {x: 0.06, y: 0.004, z: 1.83}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -24472,8 +24278,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &2062065515
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -24653,8 +24457,6 @@ GameObject:
   - component: {fileID: 2080461820}
   - component: {fileID: 2080461824}
   - component: {fileID: 2080461823}
-  - component: {fileID: 2080461822}
-  - component: {fileID: 2080461821}
   m_Layer: 0
   m_Name: InfieldClay
   m_TagString: Untagged
@@ -24671,49 +24473,12 @@ Transform:
   m_GameObject: {fileID: 2080461819}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: -0.03, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 880833826}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2080461821
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2080461819}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 79f40ce52a4a58b419d0b82bc37a81ef, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
-  Kind: 1
-  RollingResistance: 0.15
-  GrassDrag: 0
---- !u!64 &2080461822
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2080461819}
-  m_Material: {fileID: 13400000, guid: 90ebbd8ea347bbe49bc6feac76117699, type: 2}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: a0334532716461040996716f588937aa, type: 2}
 --- !u!23 &2080461823
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -24798,7 +24563,7 @@ Transform:
   m_GameObject: {fileID: 2089028273}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: -0.027999999, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -25123,8 +24888,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &2108133600
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -25285,8 +25048,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &2129538544
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -25503,8 +25264,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattingTrainer.SurfaceProperties
   Kind: 3
-  RollingResistance: 0
-  GrassDrag: 0
 --- !u!23 &2135372051
 MeshRenderer:
   m_ObjectHideFlags: 0

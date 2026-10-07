@@ -13,6 +13,8 @@ namespace BattingTrainer
     ///    applies almost no friction during a one-step impact, so balls would skid on without
     ///    slowing down or picking up spin. Walls (fence, net) use PhysX's bounce as is.
     ///  * Rolling: PhysX friction keeps the ball rolling; we add rolling resistance (+ grass drag).
+    /// The ground is one flat collider; the surface under the ball (grass, clay, warning track) is
+    /// looked up by position (GroundSurface.At), so there are no edges between surfaces to catch the ball.
     /// </summary>
     [RequireComponent(typeof(Rigidbody), typeof(SphereCollider))]
     public class BallFlight : MonoBehaviour
@@ -23,8 +25,8 @@ namespace BattingTrainer
         public BallPhase Phase { get; private set; } = BallPhase.Held;
         public float Airspeed { get; private set; }
 
-        /// <summary>Fired on every bounce (ground or wall): surface (may be null), contact point, impact speed (m/s).</summary>
-        public event Action<SurfaceProperties, Vector3, float> Bounced;
+        /// <summary>Fired on every bounce (ground or wall): what was hit, where, and the impact speed (m/s).</summary>
+        public event Action<SurfaceKind, Vector3, float> Bounced;
 
         // Velocities of the last few physics steps. Speculative collision detection slows the ball one
         // step *before* it reports the contact, so the true impact velocity is the fastest-falling one here.
@@ -88,6 +90,10 @@ namespace BattingTrainer
         {
             if (Body.isKinematic) return;
 
+            // The ground is the flat plane y = 0, so the gap under the ball is just its height minus its radius.
+            float gap = Body.position.y - BaseballSpec.BallRadius;
+            GroundSurface ground = GroundSurface.At(Body.position);
+
             // Ground bounce: PhysX has just turned a falling ball upward at the ground. Replace its
             // (nearly frictionless) result with our bounce, using the fastest-falling recent velocity.
             // Speculative collision detection can turn the ball around up to one step's travel above
@@ -95,9 +101,8 @@ namespace BattingTrainer
             Vector3 fastestFall = recentVelocity[0];
             foreach (var rv in recentVelocity) if (rv.y < fastestFall.y) fastestFall = rv;
             float band = 0.05f + fastestFall.magnitude * Time.fixedDeltaTime;
-            bool onGround = SurfaceBelow(out SurfaceProperties surface, out RaycastHit hit, band);
-            if (onGround && Body.linearVelocity.y >= 0f && fastestFall.y < -1f)
-                GroundBounce(fastestFall, surface, hit);
+            if (gap < band && Body.linearVelocity.y >= 0f && fastestFall.y < -1f)
+                GroundBounce(fastestFall, ground);
             else
             {
                 recentIndex = (recentIndex + 1) % recentVelocity.Length;
@@ -108,21 +113,7 @@ namespace BattingTrainer
             Airspeed = (Body.linearVelocity - air.Wind).magnitude;
             Body.AddForce(AeroModel.Acceleration(Body.linearVelocity, Body.angularVelocity, air), ForceMode.Acceleration);
 
-            if (SurfaceBelow(out surface, out _, 0.03f)) ApplyGroundDrag(surface);
-        }
-
-        /// <summary>Finds the surface directly under the ball if the ball is within maxGap of it.</summary>
-        bool SurfaceBelow(out SurfaceProperties surface, out RaycastHit hit, float maxGap)
-        {
-            surface = null;
-            if (Body.position.y > 1f || !Physics.Raycast(Body.position, Vector3.down, out hit, 1f, ~0, QueryTriggerInteraction.Ignore))
-            {
-                hit = default;
-                return false;
-            }
-            if (hit.distance - BaseballSpec.BallRadius > maxGap) return false;
-            surface = hit.collider.GetComponentInParent<SurfaceProperties>();
-            return surface != null;
+            if (gap < 0.03f) ApplyGroundDrag(ground);   // on, or skipping just above, the ground
         }
 
         /// <summary>
@@ -130,29 +121,27 @@ namespace BattingTrainer
         /// friction (mu) slows the sliding contact point, which also spins the ball up. Same impulse
         /// model as the bat, with the ground as an immovable surface.
         /// </summary>
-        void GroundBounce(Vector3 vIn, SurfaceProperties surface, RaycastHit hit)
+        void GroundBounce(Vector3 vIn, GroundSurface ground)
         {
-            var material = hit.collider.sharedMaterial;
-            float e = material != null ? material.bounciness : 0.5f;
-            float mu = material != null ? material.dynamicFriction : 0.5f;
-            var r = BatBallCollision.Solve(vIn, Body.angularVelocity, Vector3.zero, Vector3.up, e, float.PositiveInfinity, mu);
+            var r = BatBallCollision.Solve(vIn, Body.angularVelocity, Vector3.zero, Vector3.up,
+                                           ground.Bounciness, float.PositiveInfinity, ground.Friction);
             Body.linearVelocity = r.VelocityOut;
             Body.angularVelocity = r.SpinOut;
             ResetHistory();
-            Bounced?.Invoke(surface, hit.point, -vIn.y);
+            Bounced?.Invoke(ground.Kind, new Vector3(Body.position.x, 0f, Body.position.z), -vIn.y);
         }
 
         /// <summary>
         /// While the ball is on (or skipping just above) the ground it slows down:
-        /// deceleration = RollingResistance * g + GrassDrag * speed, from the surface directly below.
+        /// deceleration = RollingResistance * g + GrassDrag * speed.
         /// </summary>
-        void ApplyGroundDrag(SurfaceProperties surface)
+        void ApplyGroundDrag(GroundSurface ground)
         {
             Vector3 v = Body.linearVelocity;
             Vector3 horizontal = new Vector3(v.x, 0f, v.z);
             float speed = horizontal.magnitude;
             if (speed < 1e-4f) return;
-            float slowDown = (surface.RollingResistance * 9.81f + surface.GrassDrag * speed) * Time.fixedDeltaTime;
+            float slowDown = (ground.RollingResistance * 9.81f + ground.GrassDrag * speed) * Time.fixedDeltaTime;
             if (slowDown >= speed)
             {
                 Body.linearVelocity = new Vector3(0f, v.y, 0f);
@@ -164,10 +153,9 @@ namespace BattingTrainer
         /// <summary>Walls (fence, net) bounce with PhysX's own restitution; this just reports the hit for audio.</summary>
         void OnCollisionEnter(Collision c)
         {
-            var surface = c.collider.GetComponentInParent<SurfaceProperties>();
+            if (!c.collider.TryGetComponent(out SurfaceProperties wall)) return;   // the ground is handled in FixedUpdate
             Vector3 normal = c.GetContact(0).normal;
-            if (Mathf.Abs(normal.y) > 0.5f) return;   // ground bounces are reported by GroundBounce
-            Bounced?.Invoke(surface, c.GetContact(0).point, Mathf.Abs(Vector3.Dot(c.relativeVelocity, normal)));
+            Bounced?.Invoke(wall.Kind, c.GetContact(0).point, Mathf.Abs(Vector3.Dot(c.relativeVelocity, normal)));
         }
     }
 }

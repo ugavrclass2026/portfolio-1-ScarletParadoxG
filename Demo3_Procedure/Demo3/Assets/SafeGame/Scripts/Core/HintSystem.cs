@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
-/// <summary>One hint: the state it belongs to, what it says, and which objects it highlights.</summary>
+/// <summary>One hint: the state it belongs to, what it says, and which parts it highlights.</summary>
 [Serializable]
 public class Hint
 {
@@ -14,14 +14,17 @@ public class Hint
 
 /// <summary>
 /// Shows a hint for the current game state when the HINT button is pressed.
-/// The first time a state's hint is shown it costs one candy from the prize bowl.
-/// The hint disappears as soon as the game moves to the next state.
+/// The text stays on the screen until the step is done. The highlight on the relevant parts fades
+/// after a few seconds; pressing HINT again highlights them again.
+/// Only the first time a state's hint is shown costs a candy.
 /// </summary>
 public class HintSystem : MonoBehaviour
 {
     public TMP_Text screenText;
     public CandyBowl candyBowl;
     public Hint[] hints;
+    [Tooltip("How long the highlight stays on after HINT is pressed.")]
+    public float highlightSeconds = 4f;
 
     [TextArea] public string idleText = "Stuck? Press HINT.\nEach new hint costs one candy.";
 
@@ -55,26 +58,30 @@ public class HintSystem : MonoBehaviour
             candyBowl.ShowCandies(hints.Length - HintsUsed);
         }
 
-        HideHint();
         shownHint = hint;
         screenText.text = hint.text;
-        SetTargetsHinted(hint, true);
+        foreach (Highlight target in hint.targets)
+        {
+            // Some targets (the screws) are destroyed during play.
+            if (target != null)
+                target.ShowHint(highlightSeconds);
+        }
+        Sounds.Play(Sounds.HintChime, screenText.transform.position, 0.6f);
     }
 
     void OnStateChanged(GameState newState)
     {
         // The task the hint described is done, so remove it.
-        HideHint();
+        if (shownHint != null)
+        {
+            foreach (Highlight target in shownHint.targets)
+            {
+                if (target != null)
+                    target.HideHint();
+            }
+            shownHint = null;
+        }
         screenText.text = newState == GameState.Won ? GameManager.Instance.WinMessage() : idleText;
-    }
-
-    void HideHint()
-    {
-        if (shownHint == null)
-            return;
-
-        SetTargetsHinted(shownHint, false);
-        shownHint = null;
     }
 
     Hint FindHint(GameState state)
@@ -85,15 +92,5 @@ public class HintSystem : MonoBehaviour
                 return hint;
         }
         return null;
-    }
-
-    static void SetTargetsHinted(Hint hint, bool hinted)
-    {
-        foreach (Highlight target in hint.targets)
-        {
-            // Some targets (the screws) are destroyed during play.
-            if (target != null)
-                target.SetHinted(hinted);
-        }
     }
 }

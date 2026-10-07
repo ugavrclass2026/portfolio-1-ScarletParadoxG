@@ -3,8 +3,9 @@ using UnityEngine;
 
 /// <summary>
 /// Container 5: the electronic box with a Simon Says game.
-/// The white button starts the game. Each round flashes the start of a fixed sequence (3 flashes, then 4, 5, 6),
-/// and the player repeats it. A mistake grays the buttons out again. Winning round 4 swings the box's face open.
+/// A new random sequence is picked every game. The white button starts the game. Each round flashes the
+/// start of the sequence (3 flashes, then 4, 5, 6), and the player repeats it. A mistake grays the buttons
+/// out again. Winning round 4 unlatches the face, which the player then pulls open by its handle.
 /// The game runs its own small state machine (Phase) inside the main game state.
 /// </summary>
 public class SimonBox : MonoBehaviour
@@ -17,8 +18,6 @@ public class SimonBox : MonoBehaviour
     public Color[] colors;
     public Color grayColor = new Color(0.3f, 0.3f, 0.3f);
 
-    [Tooltip("The fixed pattern (button indexes). Round N plays the first (firstRoundLength + N - 1) entries.")]
-    public int[] sequence = { 0, 2, 1, 3, 0, 1 };
     public int rounds = 4;
     public int firstRoundLength = 3;
 
@@ -26,12 +25,31 @@ public class SimonBox : MonoBehaviour
     public float gapTime = 0.25f;
 
     public HingedDoor door;
+    [Tooltip("Degrees the face must be opened for this stage to count as done.")]
+    public float openedAngle = 60f;
 
     Phase phase = Phase.Idle;
+    int[] sequence;     // button indexes, picked at random each game
     int round;          // 0-based round number
     int inputIndex;     // how many buttons the player has pressed correctly this round
 
     int RoundLength => firstRoundLength + round;
+
+    void Awake()
+    {
+        // Enough flashes for the last round. The same color never comes twice in a row,
+        // so every flash is easy to tell apart.
+        sequence = new int[firstRoundLength + rounds - 1];
+        for (int i = 0; i < sequence.Length; i++)
+        {
+            int button;
+            do
+            {
+                button = Random.Range(0, colorButtons.Length);
+            } while (i > 0 && button == sequence[i - 1]);
+            sequence[i] = button;
+        }
+    }
 
     void Start()
     {
@@ -42,6 +60,12 @@ public class SimonBox : MonoBehaviour
             colorButtons[i].onPressed.AddListener(() => PlayerPressed(buttonIndex));
         }
         SetAllGray();
+    }
+
+    void Update()
+    {
+        if (phase == Phase.Finished && GameManager.Instance.IsCurrent(GameState.PlaySimon) && door.Angle >= openedAngle)
+            GameManager.Instance.CompleteStage(GameState.PlaySimon);
     }
 
     void StartGame()
@@ -98,6 +122,7 @@ public class SimonBox : MonoBehaviour
     {
         phase = Phase.ShowingPattern; // ignore presses while the fail effect plays
         yield return new WaitForSeconds(flashTime);
+        Sounds.Play(Sounds.Buzz, transform.position);
 
         // Blink everything twice, then gray out so the player has to press the white button again.
         for (int i = 0; i < 2; i++)
@@ -116,14 +141,14 @@ public class SimonBox : MonoBehaviour
         phase = Phase.Finished;
         yield return new WaitForSeconds(flashTime);
         SetAllLit();
-
-        GameManager.Instance.CompleteStage(GameState.PlaySimon);
-        door.SwingOpen();
+        Sounds.Play(Sounds.Chime, transform.position);
+        door.Unlock();
     }
 
     IEnumerator Flash(int button)
     {
         SetButtonColor(button, colors[button]);
+        Sounds.Play(Sounds.SimonTones[button], colorButtons[button].transform.position, 0.8f);
         yield return new WaitForSeconds(flashTime);
         if (phase != Phase.Finished)
             SetButtonColor(button, colors[button] * 0.35f);

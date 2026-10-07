@@ -22,6 +22,7 @@ public class SlidingPanel : MonoBehaviour
     {
         Vector3 closed = transform.localPosition;
         Vector3 open = closed + slideOffset;
+        Sounds.Play(Sounds.Grind, transform.position);
 
         for (float t = 0f; t < 1f; t += Time.deltaTime / duration)
         {

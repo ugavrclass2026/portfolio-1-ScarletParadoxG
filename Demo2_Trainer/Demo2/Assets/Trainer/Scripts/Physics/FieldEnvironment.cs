@@ -33,6 +33,17 @@ namespace BattingTrainer
         int presetIndex;
         public event Action Changed;
 
+        /// <summary>Selected preset (wraps around, so PresetIndex + 1 steps to the next one).</summary>
+        public int PresetIndex
+        {
+            get => presetIndex;
+            set
+            {
+                presetIndex = ((value % Presets.Length) + Presets.Length) % Presets.Length;
+                Changed?.Invoke();
+            }
+        }
+
         public Preset Current => Presets[presetIndex];
         public float Density => Current.Density;
 
@@ -46,13 +57,5 @@ namespace BattingTrainer
         }
 
         public AirState Air => new AirState { Density = Density, Wind = Wind };
-
-        public void NextPreset()
-        {
-            presetIndex = (presetIndex + 1) % Presets.Length;
-            Changed?.Invoke();
-        }
-
-        public string Describe() => $"{Current.Name}\nAir density {Density:0.00} kg/m³";
     }
 }

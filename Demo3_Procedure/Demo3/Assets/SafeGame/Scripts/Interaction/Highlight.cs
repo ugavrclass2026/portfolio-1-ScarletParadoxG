@@ -2,8 +2,9 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// Tints an object's renderers to show it can be used.
-/// Hover (a hand is close enough to use it) tints it blue. Hint (the HINT button points at it) pulses it yellow.
+/// Tints an object's renderers.
+/// Hover (a hand is close enough to grab it) tints it blue.
+/// Hint (the HINT button points at it) pulses it yellow for a few seconds, then fades out.
 /// The tint is applied with a MaterialPropertyBlock, so the shared material assets are never changed.
 /// </summary>
 public class Highlight : MonoBehaviour
@@ -11,14 +12,16 @@ public class Highlight : MonoBehaviour
     public static readonly Color HoverColor = new Color(0.3f, 0.85f, 1f);
     public static readonly Color HintColor = new Color(1f, 0.85f, 0.1f);
 
+    const float HintFadeOutSeconds = 1f;
     static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
     Renderer[] renderers;
     Color[] baseColors;
     MaterialPropertyBlock block;
 
-    int hoverCount;   // how many hands are hovering (both hands can hover the same object)
-    bool hinted;
+    int hoverCount;        // how many hands are hovering (both hands can hover the same object)
+    float hintEndTime;     // the hint highlight shows until this time
+    bool hintWasShowing;
 
     void Awake()
     {
@@ -28,10 +31,15 @@ public class Highlight : MonoBehaviour
 
     void Update()
     {
-        // Only the hint tint animates (it pulses), so only it needs updating every frame.
-        if (hinted && hoverCount == 0)
+        // The hint tint animates (pulses, then fades), so it is updated every frame while it shows,
+        // plus once more after it ends to clear it.
+        bool hintShowing = IsHintShowing;
+        if (hintShowing || hintWasShowing)
             Apply();
+        hintWasShowing = hintShowing;
     }
+
+    bool IsHintShowing => Time.time < hintEndTime;
 
     public void SetHovered(bool hovered)
     {
@@ -39,9 +47,16 @@ public class Highlight : MonoBehaviour
         Apply();
     }
 
-    public void SetHinted(bool isHinted)
+    /// <summary>Pulses yellow for the given number of seconds, fading out at the end.</summary>
+    public void ShowHint(float seconds)
     {
-        hinted = isHinted;
+        hintEndTime = Time.time + seconds;
+        Apply();
+    }
+
+    public void HideHint()
+    {
+        hintEndTime = 0f;
         Apply();
     }
 
@@ -63,10 +78,12 @@ public class Highlight : MonoBehaviour
             tint = HoverColor;
             amount = 0.55f;
         }
-        else if (hinted)
+        else if (IsHintShowing)
         {
+            float pulse = 0.4f + 0.3f * Mathf.Sin(Time.time * 5f);
+            float fadeOut = Mathf.Clamp01((hintEndTime - Time.time) / HintFadeOutSeconds);
             tint = HintColor;
-            amount = 0.4f + 0.3f * Mathf.Sin(Time.time * 5f);
+            amount = pulse * fadeOut;
         }
 
         for (int i = 0; i < renderers.Length; i++)

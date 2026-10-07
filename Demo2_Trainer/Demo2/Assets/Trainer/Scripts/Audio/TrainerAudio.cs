@@ -120,16 +120,15 @@ namespace BattingTrainer
             PlayAt(sweet ? crackSweet : crackDull, c.Point, Mathf.Clamp01(rel / 50f) * 0.8f + 0.2f, Random.Range(0.96f, 1.04f), 3f);
         }
 
-        void OnBounce(SurfaceProperties surf, Vector3 point, float speed)
+        void OnBounce(SurfaceKind kind, Vector3 point, float speed)
         {
             if (speed < 0.6f) return;
             float vol = Mathf.Clamp01(speed / 25f);
-            var kind = surf != null ? surf.Kind : SurfaceKind.Other;
             switch (kind)
             {
                 case SurfaceKind.Fence: PlayAt(fence, point, 0.3f + 0.7f * vol, Random.Range(0.95f, 1.05f), 4f); break;
                 case SurfaceKind.Net: PlayAt(net, point, 0.3f + 0.7f * vol, 1f, 2f); break;
-                case SurfaceKind.Dirt:
+                case SurfaceKind.Clay:
                 case SurfaceKind.WarningTrack: PlayAt(thudDirt, point, vol, Random.Range(0.9f, 1.1f), 2f); break;
                 default: PlayAt(thudGrass, point, vol, Random.Range(0.9f, 1.1f), 2f); break;
             }

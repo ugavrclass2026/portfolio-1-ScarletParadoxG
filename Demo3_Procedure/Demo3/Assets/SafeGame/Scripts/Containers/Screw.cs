@@ -17,7 +17,8 @@ public class Screw : MonoBehaviour
     /// <summary>Direction the screw points into the wood. Spinning around this axis does not change it.</summary>
     public Vector3 Axis => transform.forward;
 
-    float degreesTurned;
+    float degreesTurned;  // total turning, used for progress
+    float spinAngle;      // current rotation, so the screw spins the way it is being turned
     Vector3 startLocalPosition;
     Quaternion startLocalRotation;
 
@@ -34,10 +35,11 @@ public class Screw : MonoBehaviour
             return;
 
         degreesTurned += Mathf.Abs(degrees);
+        spinAngle += degrees;
         float progress = Mathf.Clamp01(degreesTurned / degreesToRemove);
 
         // Spin around the axis and move back out of the hole, in proportion to the turning.
-        transform.localRotation = startLocalRotation * Quaternion.AngleAxis(degreesTurned, Vector3.forward);
+        transform.localRotation = startLocalRotation * Quaternion.AngleAxis(spinAngle, Vector3.forward);
         transform.localPosition = startLocalPosition + startLocalRotation * Vector3.back * (backOutDistance * progress);
 
         if (progress >= 1f)
@@ -47,6 +49,7 @@ public class Screw : MonoBehaviour
     void FallOut()
     {
         IsOut = true;
+        Sounds.Play(Sounds.Tink, transform.position);
 
         // Leave the lid and let gravity take it, then remove it after a moment.
         transform.SetParent(null, true);

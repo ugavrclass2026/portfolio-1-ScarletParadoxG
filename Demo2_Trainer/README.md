@@ -109,9 +109,16 @@ The "break" is measured the way the code reports it: where the pitch crosses the
 
 ### 4. Surface: bounce, friction and roll (`BallFlight.cs`, `SurfaceProperties.cs`)
 **The ground.**
-- A 1 m-thick grass box collider; the infield clay and the warning track are mesh colliders 3 cm above it, so the ball never touches two surfaces at once.
-- Each surface has a **PhysicsMaterial** (bounciness e, friction μ) and a `SurfaceProperties` component (rolling values).
-- The ball's own PhysicsMaterial has bounciness 1 and friction 1 with the "Multiply" combine mode, so PhysX always uses the surface's values.
+- **One flat collider.** The whole playing surface is a single 1 m-thick box collider whose top is the plane y = 0. There are no separate clay or track colliders, so there are no edges or steps between surfaces for the ball to catch on.
+- **Surfaces by position.** Which surface the ball is on is worked out from its position (`FieldGeometry.GroundAt`):
+  - **infield clay:** the circles around home plate and the mound, plus the arc out to about 95 ft from the mound, minus the grass square inside the base paths;
+  - **warning track:** the last 15 ft before the fence;
+  - **grass:** everywhere else.
+  
+  The clay and track you see are flat meshes drawn from the same shapes.
+- **Where the values live.**
+  - Ground values (e, μ, rolling resistance, grass drag) are in code, in `GroundSurface`.
+  - The fence and net are their own box colliders with a **PhysicsMaterial** (e, μ), tagged with a `SurfaceProperties` component so the audio knows what was hit.
 
 | Surface | e (bounciness) | μ (friction) | rolling resistance | grass drag |
 |---|---|---|---|---|
@@ -121,14 +128,23 @@ The "break" is measured the way the code reports it: where the pitch crosses the
 | Fence padding | 0.25 | 0.50 | — | — |
 | Net | 0.10 | 0.80 | — | — |
 
-**What PhysX does.** It detects the contact, stops the ball at the surface (see *Tunnelling*), bounces it using the material's bounciness, and applies friction while the ball rests or rolls.
+**What PhysX does.** It detects the contact, stops the ball at the ground (see *Tunnelling*), bounces it off the walls using their PhysicsMaterials, and applies friction while the ball rests or rolls.
 
 **What the script changes.**
-* **Ground bounces.** In testing, PhysX applied almost no friction during a one-step bounce: a 25 m/s ball skidding into the grass kept 23.3 of its 23.4 m/s along the ground and gained no spin. So each fixed step, `BallFlight` checks whether PhysX has just turned a falling ball upward at the ground. That means: the ball is within (5 cm + speed × step) of the surface below, it is now moving up, and it was falling faster than 1 m/s in the last few steps. If so, the bounce is **recomputed with the same impulse rule as the bat** (the ground being immovable), using the e and μ of that surface's PhysicsMaterial and the fastest-falling recent velocity. Result for the same test ball: 18.1 m/s along the ground and 3370 rpm of topspin, which is what Coulomb friction predicts. Walls (fence, net) keep PhysX's own bounce.
-* **Rolling.** While the ball is on, or within 3 cm of, the surface below it (found with a downward `Physics.Raycast`), its horizontal speed is reduced each step by **(rolling resistance · g + grass drag · speed) · Δt**. Measured roll-outs:
+* **Ground bounces.** In testing, PhysX applied almost no friction during a one-step bounce: a 25 m/s ball skidding into the grass kept 23.3 of its 23.4 m/s along the ground and gained no spin.
+  - **When it steps in:** each fixed step, `BallFlight` checks whether PhysX has just turned a falling ball upward at the ground. That means the ball is within (5 cm + speed × step) of y = 0, it is now moving up, and it was falling faster than 1 m/s in the last few steps.
+  - **What it does:** the bounce is **recomputed with the same impulse rule as the bat** (the ground being immovable). It uses the e and μ of the surface at that spot and the fastest-falling recent velocity.
+  - **Result:** the same test ball leaves at 18.1 m/s along the ground with 3370 rpm of topspin, which is what Coulomb friction predicts.
+  - **Walls** (fence, net) keep PhysX's own bounce.
+* **Rolling.** While the ball is on, or within 3 cm of, the ground, its horizontal speed is reduced each step by **(rolling resistance · g + grass drag · speed) · Δt**. A ball rolling from grass onto the clay keeps its line exactly (tested: no vertical bounce, no change of direction). Measured roll-outs:
   * from 5 m/s: 6.6 m on grass, 11.3 m on clay;
   * from 15 m/s on grass: 34 m;
   * an 89 mph grounder skips and rolls 316 ft.
+
+**Ground rendering (`GroundLayers.cs`).** The grass, the clay and track lying on it, and the landing markers are all at almost the same height. At a distance the depth buffer can't tell such surfaces apart, and they flicker (z-fighting).
+- **Fixed draw order.** These layers are drawn in a fixed order, without writing depth: grass (render queue 2900), then clay/track (2905), then landing markers (2910). Each layer simply paints over the one before.
+- **After the sky.** They are drawn after the solid objects and the skybox but before transparent objects (3000). They are still depth-tested, so anything standing on the field, such as the fence or the ball, still hides the ground behind it.
+- **Where it's set.** The component sets this on material instances when the scene starts. This depends on URP's depth prepass being off, which it is in the Quest (Mobile) settings.
 
 ### 5. Environment: air and wind (`FieldEnvironment.cs`)
 Each preset is an **air density** and a steady **wind vector**. They are passed to `AeroModel` every step: density scales drag and Magnus, and wind is subtracted from the ball's velocity. Densities follow the ideal-gas law ρ = p/(R·T) for the standard atmosphere.
@@ -247,6 +263,22 @@ These were measured with temporary editor scripts during development; the script
   * points for contact quality, +50 targets, +25 home runs, and a bonus for consecutive 95+ mph hits;
   * session stats: contact %, average and max exit velocity, barrels, hard-hit balls, longest drive and good takes;
   * the best score is saved between sessions, and fair balls that carry over 60 ft leave a marker with their distance.
+* **Saved settings:** pitch type, speed adjustment, random mix, auto-feed, targets, difficulty, weather and batting side are kept between sessions and between app launches (`PlayerPrefs`).
+* **Play for me (`ShowcasePlayer.cs`):** the off-hand grip starts an 11-pitch session in which the bat swings by itself, for recording. Press the grip again to stop early.
+  - **How it swings:** the script moves a stand-in for the controller. Everything after that is the normal game: velocity from poses, the swept hit and the impulse.
+  - **What it shows, in order:**
+    1. a sweet-spot crack;
+    2. a backspin fly ball;
+    3. an end-of-bat "thunk";
+    4. a topped grounder;
+    5. a pulled ball hooking toward the line;
+    6. an opposite-field hit;
+    7. a swing and miss;
+    8. a take;
+    9. a jammed "thunk";
+    10. a barrel;
+    11. the same barrel swing again with a 10 mph wind blowing out. In testing it carried 502 ft against 429 ft in calm air.
+  - **Settings:** it uses the real bat (no hit-assist zone). Your pitch type, weather and difficulty are put back afterwards; other controls are ignored while it runs.
 
 ## Immersive audio (`TrainerAudio.cs`, `ProceduralClips.cs`)
 Every sound is a Unity `AudioSource` placed in the world with **`spatialBlend = 1`** (fully 3D) and logarithmic distance fall-off. The `AudioListener` sits on the head-tracked camera, so sounds are panned relative to your head. All clips are generated in code.
@@ -267,6 +299,7 @@ Every sound is a Unity `AudioSource` placed in the world with **`spatialBlend = 
 | Off hand | Stick ◄ ► | pitch speed −/+ 2 mph |
 | Off hand | Stick ▲ / ▼ | auto-feed on/off / random pitch mix |
 | Off hand | Stick click | target challenges on/off |
+| Off hand | Grip | play for me (start / stop) |
 | Bat hand | A / X | switch batting side |
 | Bat hand | B / Y | restart session |
 | Bat hand | Stick click | difficulty: Easy → Normal → Pro |
@@ -285,7 +318,7 @@ All code is in `Demo2/Assets/Trainer/Scripts`:
   * `TrackedBat`: tracked bat, kinematic body, hit handling
   * `SurfaceProperties`, `FieldEnvironment`, `WindIndicator`
 * `Launch/PitchingMachine`
-* `Training/`: `TrainingSession`, `HitClassifier`, `FieldGeometry`
+* `Training/`: `TrainingSession`, `ShowcasePlayer` ("play for me"), `HitClassifier`, `FieldGeometry` (field shape and which surface is where), `GroundLayers` (ground draw order)
 * `Audio/`: `ProceduralClips`, `TrainerAudio`
 * `UI/WorldPanel`
 * `XR/TrainerInput`

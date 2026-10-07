@@ -110,9 +110,10 @@ namespace BattingTrainer
         // ---------------------------------------------------------------- setup
         void Start()
         {
-            try { bestScore = PlayerPrefs.GetInt("bt_best", 0); } catch { bestScore = 0; }
+            bestScore = PlayerPrefs.GetInt("bt_best", 0);
             showcase = gameObject.AddComponent<ShowcasePlayer>();
             showcase.Machine = Machine; showcase.Bat = Bat; showcase.Environment = Environment;
+            LoadSettings();
             BuildChallenges();
             BuildPanels();
             Bat.Contact += OnContact;
@@ -178,8 +179,35 @@ namespace BattingTrainer
         void ApplyDifficulty()
         {
             Machine.SpeedScale = SpeedScaleFor[(int)Level];
-            Bat.HitZoneBonus = HitZoneFor[(int)Level];
+            Bat.HitZoneBonus = showcase.Active ? 0f : HitZoneFor[(int)Level];   // the showcase swings the real bat
             Machine.Prepare();
+        }
+
+        // ---------------------------------------------------------------- saved settings
+        // The player's choices are kept between sessions and between app launches (PlayerPrefs).
+        void LoadSettings()
+        {
+            Machine.PitchIndex = Mathf.Clamp(PlayerPrefs.GetInt("bt_pitch", Machine.PitchIndex), 0, PitchingMachine.Pitches.Length - 1);
+            Machine.SpeedOffsetMph = PlayerPrefs.GetFloat("bt_speed", Machine.SpeedOffsetMph);
+            Machine.RandomMix = PlayerPrefs.GetInt("bt_mix", Machine.RandomMix ? 1 : 0) == 1;
+            AutoPitch = PlayerPrefs.GetInt("bt_autofeed", AutoPitch ? 1 : 0) == 1;
+            ChallengeMode = PlayerPrefs.GetInt("bt_targets", ChallengeMode ? 1 : 0) == 1;
+            Level = (Difficulty)Mathf.Clamp(PlayerPrefs.GetInt("bt_level", (int)Level), 0, 2);
+            Environment.PresetIndex = PlayerPrefs.GetInt("bt_weather", Environment.PresetIndex);
+            Bat.SetHand((Hand)PlayerPrefs.GetInt("bt_hand", (int)Bat.BatHand));
+        }
+
+        void SaveSettings()
+        {
+            PlayerPrefs.SetInt("bt_pitch", Machine.PitchIndex);
+            PlayerPrefs.SetFloat("bt_speed", Machine.SpeedOffsetMph);
+            PlayerPrefs.SetInt("bt_mix", Machine.RandomMix ? 1 : 0);
+            PlayerPrefs.SetInt("bt_autofeed", AutoPitch ? 1 : 0);
+            PlayerPrefs.SetInt("bt_targets", ChallengeMode ? 1 : 0);
+            PlayerPrefs.SetInt("bt_level", (int)Level);
+            PlayerPrefs.SetInt("bt_weather", Environment.PresetIndex);
+            PlayerPrefs.SetInt("bt_hand", (int)Bat.BatHand);
+            PlayerPrefs.Save();
         }
 
         // ---------------------------------------------------------------- session flow
@@ -219,7 +247,8 @@ namespace BattingTrainer
             else if (score > bestScore)
             {
                 bestScore = score;
-                try { PlayerPrefs.SetInt("bt_best", bestScore); PlayerPrefs.Save(); } catch { }
+                PlayerPrefs.SetInt("bt_best", bestScore);
+                PlayerPrefs.Save();
             }
             SetState(State.Summary);
             if (TargetWedge) TargetWedge.gameObject.SetActive(false);
@@ -258,6 +287,7 @@ namespace BattingTrainer
         {
             showcase.End();
             PitchesPerSession = savedPitchesPerSession; ChallengeMode = savedChallengeMode; AutoPitch = savedAutoPitch;
+            ApplyDifficulty();   // puts the hit zone back
         }
 
         // ---------------------------------------------------------------- per frame
@@ -364,14 +394,14 @@ namespace BattingTrainer
             RefreshPanels();
         }
 
-        void OnBounce(SurfaceProperties surf, Vector3 point, float speed)
+        void OnBounce(SurfaceKind surface, Vector3 point, float speed)
         {
-            if (Current != State.Batted || hit == null || hit.Landed || surf == null) return;
+            if (Current != State.Batted || hit == null || hit.Landed) return;
             hit.Landed = true;
             hit.LandingPoint = point;
             hit.CarryFt = FieldGeometry.HorizontalDistance(point) * BaseballSpec.MToFt;
             hit.HangTime = Time.time - hit.ContactTime;
-            hit.LandedOn = surf.DisplayName;
+            hit.LandedOn = surface.DisplayName();
             if (point.z < 0f || Mathf.Abs(FieldGeometry.Spray(point)) > FieldGeometry.FoulAngle) hit.Foul = true;
             lastResultText = ContactSummary(false);
             RefreshPanels();
@@ -477,6 +507,9 @@ namespace BattingTrainer
                 if (showcase.Active) { StopShowcase(); StartSession(); }
                 else StartShowcase();
             }
+            if (showcase.Active) return;   // the showcase drives everything else until it ends
+
+            bool changed = false;
             if (Input.Pressed(off, ControllerButton.Trigger))
             {
                 if (Current == State.Summary) StartSession();
@@ -487,22 +520,28 @@ namespace BattingTrainer
                 Machine.RandomMix = false;
                 Machine.PitchIndex = (Machine.PitchIndex + 1) % PitchingMachine.Pitches.Length;
                 Machine.Prepare();
-                RefreshPanels();
+                changed = true;
             }
-            if (Input.Pressed(off, ControllerButton.Secondary)) Environment.NextPreset();
+            if (Input.Pressed(off, ControllerButton.Secondary)) { Environment.PresetIndex++; changed = true; }
             int fx = Input.StickFlick(off, 0);
-            if (fx != 0) { Machine.SpeedOffsetMph = Mathf.Clamp(Machine.SpeedOffsetMph + 2f * fx, -30f, 12f); Machine.Prepare(); RefreshPanels(); }
+            if (fx != 0) { Machine.SpeedOffsetMph = Mathf.Clamp(Machine.SpeedOffsetMph + 2f * fx, -30f, 12f); Machine.Prepare(); changed = true; }
             int fy = Input.StickFlick(off, 1);
-            if (fy > 0) { AutoPitch = !AutoPitch; RefreshPanels(); }
-            if (fy < 0) { Machine.RandomMix = !Machine.RandomMix; RefreshPanels(); }
-            if (Input.Pressed(off, ControllerButton.StickClick)) { ChallengeMode = !ChallengeMode; UpdateTargetVisual(); RefreshPanels(); }
+            if (fy > 0) { AutoPitch = !AutoPitch; changed = true; }
+            if (fy < 0) { Machine.RandomMix = !Machine.RandomMix; changed = true; }
+            if (Input.Pressed(off, ControllerButton.StickClick)) { ChallengeMode = !ChallengeMode; UpdateTargetVisual(); changed = true; }
 
-            if (Input.Pressed(bat, ControllerButton.Primary) && !showcase.Active && Current != State.Pitched && Current != State.Batted) SwapHands();
+            if (Input.Pressed(bat, ControllerButton.Primary) && Current != State.Pitched && Current != State.Batted) { SwapHands(); changed = true; }
             if (Input.Pressed(bat, ControllerButton.Secondary)) StartSession();
             if (Input.Pressed(bat, ControllerButton.StickClick))
             {
                 Level = (Difficulty)(((int)Level + 1) % 3);
                 ApplyDifficulty();
+                changed = true;
+            }
+
+            if (changed)
+            {
+                SaveSettings();
                 RefreshPanels();
             }
         }
@@ -635,11 +674,12 @@ namespace BattingTrainer
             var m = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             Destroy(m.GetComponent<Collider>());
             m.name = "Landing";
-            m.transform.position = new Vector3(h.LandingPoint.x, 0.02f, h.LandingPoint.z);
-            m.transform.localScale = new Vector3(1.2f, 0.01f, 1.2f);
+            m.transform.position = new Vector3(h.LandingPoint.x, 0.005f, h.LandingPoint.z);
+            m.transform.localScale = new Vector3(1.2f, 0.005f, 1.2f);
             var r = m.GetComponent<Renderer>();
             r.sharedMaterial = new Material(UnlitMaterial);
             SetBaseColor(r.sharedMaterial, HitClassifier.ColorOf(h.Quality));
+            GroundLayers.DrawAsGroundLayer(r.sharedMaterial, GroundLayers.DecalQueue);   // on top of the ground, never flickering
             markers.Add(m);
 
             if (lastLandingLabel != null)
@@ -696,10 +736,6 @@ namespace BattingTrainer
             if (MachineLight != null) SetBaseColor(MachineLight.material, c);
         }
 
-        static void SetBaseColor(Material m, Color c)
-        {
-            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
-            if (m.HasProperty("_Color")) m.SetColor("_Color", c);
-        }
+        static void SetBaseColor(Material m, Color c) => m.SetColor("_BaseColor", c);   // URP Unlit colour
     }
 }
