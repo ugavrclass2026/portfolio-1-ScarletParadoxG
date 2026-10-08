@@ -11,7 +11,7 @@ I'm Charlie, a 4th year comp sci major. I have a particular fondness for game de
 # Demos
 
 | Demo | Link | Video | Purpose |
-|---|---|
+|---|---|---|---|
 | Demo1 | - | - | Showcases basic visual features like textures, normals, and lighting, as well as showcasing nested movement through the lens of a Ferris wheel. |
 | Demo2 | - | - | Showcases unity's physics systems in depth with a realistic recreation of baseball; shows how multiple systems can all inflict forces on one ball, like gravity, spin, wind, bounce, and friction. |
 | Demo3 | - | - | Showcases interaction and tracking in a VR space by making the user open 6 containers using different methods; shows how detectors, limiters, triggers, and constrains all work together to run a stable state machine. |
