@@ -1,12 +1,26 @@
 # portfolio-1-ScarletParadoxG
 Portfolio 1 — ScarletParadoxG
+
 Charlie Bragg
 ![headshot](headshot.png)
 
-| Cell type | What it becomes |
+# Bio
+
+I'm Charlie, a 4th year comp sci major. I have a particular fondness for game design and mechanical interaction, so these demos are examples of the skills I've learned over the years, as well as the new understanding I've gained with VR. I always try to focus on creating systems that are engaging and interesting, so I hope these games are a good showcase of that! 
+
+# Demos
+| Demo | Link | Video | Purpose |
 |---|---|
-| Path, Room | floor (grass on paths; stone, gravel, wood, marble or meadow in rooms) |
-| Gate | floor, with a gate across two cells |
-| Hedge | hedge |
-| Hole | hedge with a small tunnel through it |
-| Window | hedge with a barred opening |
+| Demo1 | - | - | Showcases basic visual features like textures, normals, and lighting, as well as showcasing nested movement through the lens of a Ferris wheel. |
+| Demo2 | - | - | Showcases unity's physics systems in depth with a realistic recreation of baseball; shows how multiple systems can all inflict forces on one ball, like gravity, spin, wind, bounce, and friction. |
+| Demo3 | - | - | Showcases interaction and tracking in a VR space by making the user open 6 containers using different methods; shows how detectors, limiters, triggers, and constrains all work together to run a stable state machine. |
+| Demo4 | - | - | Showcases locomotion in a VR space and what settings can allow for greater comfort by putting the user in a apple-hunting hedge maze. |
+
+# AI Tooling
+For demo1, the web version of ChatGPT was used. This was not much of an issue since I built Demo1 to be only a single file.
+
+For demos2-4, I opted to use a more elegant system. I used Claude AI's pro plan connected to the built-in Unity CLI that allowed it to directly build and test scenes. I issued commands through Claud's desktop application. I used opus 5.5.
+
+For every demo, I started by creating an in depth document detailing what exactly I wanted the demo to be. This was not only to help myself figure out what I wanted, but also to have something to provide the AI as instruction for what to do. These documents included images, lists, and specification for how each demo should be made.
+
+Afterward, I would scan through what the AI made to look for any obvious errors and tweak code I thought had issues. I would build, test the application, and repeatably playtest, noting down anything I wanted to fix. I would than instruct the AI to fix the issues, and repeated the test and fix loop until I was satisfied with the result.
