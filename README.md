@@ -1,7 +1,7 @@
 # portfolio-1-ScarletParadoxG
 Portfolio 1 — ScarletParadoxG
 Charlie Bragg
-
+!file:///C:/Users/charl/Downloads/headshot.png
 
 | Cell type | What it becomes |
 |---|---|
