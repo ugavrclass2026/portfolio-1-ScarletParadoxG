@@ -228,20 +228,6 @@ The error halves each time the step halves. At 1/120 s it is much smaller than t
   Speculative CCD can turn a fast ball around up to one step's travel above the surface. The bounce check's (5 cm + speed × step) distance band is there to catch exactly that.
 * **Ball vs. bat: the script's swept, sub-stepped test** described in the Contact section, not PhysX. Over 4000 random hits at extreme speeds (101 mph bat tip, 105 mph pitch) it found every contact except four grazes shallower than 0.05 mm. Checking only the end of each step missed 92%.
 
-### What I checked
-These were measured with temporary editor scripts during development; the scripts are not part of the project.
-
-| Check | Result | Real-world reference |
-|---|---|---|
-| 94 mph fastball | reaches the plate in **0.401 s** at 85.6 mph | ~0.40–0.42 s, loses 8–9 mph |
-| Curveball break | −10 in down, +9 in sideways | MLB average −10 / +9 |
-| 100 mph, 28°, 2000 rpm drive | **416 ft** | Statcast ≈ 390–410 ft |
-| Same drive with no spin | 340 ft | shows what the Magnus lift adds |
-| Denver / 10 mph wind out | +25 ft / +33 ft | "Coors effect" ≈ +5%; 3–4 ft per mph of wind |
-| Sweet-spot hit | 106 mph, equal to Nathan's formula | 105–110 mph |
-| Oblique bounce on grass | equals the Coulomb-friction prediction; ball picks up topspin | — |
-| Projected vs. measured carry | within 1 ft | same calculation as PhysX |
-
 ---
 
 ## Training loop (`TrainingSession.cs`, `HitClassifier.cs`)
