@@ -9,6 +9,7 @@ Charlie Bragg
 I'm Charlie, a 4th year comp sci major. I have a particular fondness for game design and mechanical interaction, so these demos are examples of the skills I've learned over the years, as well as the new understanding I've gained with VR. I always try to focus on creating systems that are engaging and interesting, so I hope these games are a good showcase of that! 
 
 # Demos
+
 | Demo | Link | Video | Purpose |
 |---|---|
 | Demo1 | - | - | Showcases basic visual features like textures, normals, and lighting, as well as showcasing nested movement through the lens of a Ferris wheel. |
