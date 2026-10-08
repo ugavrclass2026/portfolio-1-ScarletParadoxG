@@ -332,7 +332,7 @@ The scene is `Demo3/Assets/Scenes/SafeRoom.unity`. Its materials are in `Demo3/A
 _TODO: link._
 
 ## Release
-_TODO: link to the GitHub Release with the APK._
+https://github.com/ugavrclass2026/portfolio-1-ScarletParadoxG/releases/tag/Demo3-v1.0
 
 ## Third-party assets
 * Hinge squeak sound effects (`hinge_creak.mp3`, `hinge_creak2.mp3`, `hinge_creak3.mp3`): https://www.youtube.com/watch?v=cXZG4ogKPkE
