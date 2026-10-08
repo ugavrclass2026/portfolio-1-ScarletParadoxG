@@ -477,7 +477,13 @@ namespace BattingTrainer
             {
                 swings++; streak = 0;
                 sb.Append("<b><color=#FF6060>Swing and miss</color></b>\n");
-                if (miss.Gap < 0.6f) sb.Append($"Missed by {miss.Gap * 100f:0} cm, ball {(miss.BallAbove ? "ABOVE" : "BELOW")} the bat\n");
+                if (miss.Gap < 0.6f)
+                    sb.Append($"Missed by {miss.Gap * 100f:0} cm" + miss.Side switch
+                    {
+                        MissSide.Above => ", ball ABOVE the bat\n",
+                        MissSide.Below => ", ball BELOW the bat\n",
+                        _ => "\n"                       // the bat wasn't in the ball's path: timing (next line)
+                    });
                 if (!float.IsNaN(miss.TimingMs)) sb.Append($"{(miss.TimingMs > 0 ? "LATE" : "EARLY")} by {Mathf.Abs(miss.TimingMs):0} ms\n");
                 if (!wasStrike) sb.Append("That pitch was a ball - lay off it.\n");
                 history.Insert(0, $"#{pitchNo} {pitch.Type.Short}  swing and miss");
@@ -497,10 +503,13 @@ namespace BattingTrainer
         }
 
         // ---------------------------------------------------------------- input
+        // Everything used between pitches is on the bat controller, so it can be held with both hands
+        // and the other controller put down. The other controller has the rarely used options.
         void HandleInput()
         {
             if (Input == null) return;
             Hand off = OffHand, bat = Bat.BatHand;
+            bool ballInPlay = Current == State.Pitched || Current == State.Batted;
 
             if (Input.Pressed(off, ControllerButton.Grip))
             {
@@ -510,33 +519,37 @@ namespace BattingTrainer
             if (showcase.Active) return;   // the showcase drives everything else until it ends
 
             bool changed = false;
-            if (Input.Pressed(off, ControllerButton.Trigger))
-            {
-                if (Current == State.Summary) StartSession();
-                else if (Current == State.Ready) FirePitch();
-            }
-            if (Input.Pressed(off, ControllerButton.Primary))
-            {
-                Machine.RandomMix = false;
-                Machine.PitchIndex = (Machine.PitchIndex + 1) % PitchingMachine.Pitches.Length;
-                Machine.Prepare();
-                changed = true;
-            }
-            if (Input.Pressed(off, ControllerButton.Secondary)) { Environment.PresetIndex++; changed = true; }
-            int fx = Input.StickFlick(off, 0);
-            if (fx != 0) { Machine.SpeedOffsetMph = Mathf.Clamp(Machine.SpeedOffsetMph + 2f * fx, -30f, 12f); Machine.Prepare(); changed = true; }
-            int fy = Input.StickFlick(off, 1);
-            if (fy > 0) { AutoPitch = !AutoPitch; changed = true; }
-            if (fy < 0) { Machine.RandomMix = !Machine.RandomMix; changed = true; }
+            // Other hand. "Switch sides" moves the bat to this controller.
+            if (Input.Pressed(off, ControllerButton.Primary) && !ballInPlay) { SwapHands(); changed = true; }
+            if (Input.Pressed(off, ControllerButton.Secondary)) StartSession();
             if (Input.Pressed(off, ControllerButton.StickClick)) { ChallengeMode = !ChallengeMode; UpdateTargetVisual(); changed = true; }
 
-            if (Input.Pressed(bat, ControllerButton.Primary) && Current != State.Pitched && Current != State.Batted) { SwapHands(); changed = true; }
-            if (Input.Pressed(bat, ControllerButton.Secondary)) StartSession();
-            if (Input.Pressed(bat, ControllerButton.StickClick))
+            // Bat hand. Ignored while the ball is in play, so a button squeezed during the swing changes nothing.
+            int fx = Input.StickFlick(bat, 0), fy = Input.StickFlick(bat, 1);
+            if (!ballInPlay)
             {
-                Level = (Difficulty)(((int)Level + 1) % 3);
-                ApplyDifficulty();
-                changed = true;
+                if (Input.Pressed(bat, ControllerButton.Trigger))
+                {
+                    if (Current == State.Summary) StartSession();
+                    else if (Current == State.Ready) FirePitch();
+                }
+                if (Input.Pressed(bat, ControllerButton.Primary))
+                {
+                    Machine.RandomMix = false;
+                    Machine.PitchIndex = (Machine.PitchIndex + 1) % PitchingMachine.Pitches.Length;
+                    Machine.Prepare();
+                    changed = true;
+                }
+                if (Input.Pressed(bat, ControllerButton.Secondary)) { Environment.PresetIndex++; changed = true; }
+                if (fx != 0) { Machine.SpeedOffsetMph = Mathf.Clamp(Machine.SpeedOffsetMph + 2f * fx, -30f, 12f); Machine.Prepare(); changed = true; }
+                if (fy > 0) { AutoPitch = !AutoPitch; changed = true; }
+                if (fy < 0) { Machine.RandomMix = !Machine.RandomMix; changed = true; }
+                if (Input.Pressed(bat, ControllerButton.StickClick))
+                {
+                    Level = (Difficulty)(((int)Level + 1) % 3);
+                    ApplyDifficulty();
+                    changed = true;
+                }
             }
 
             if (changed)
@@ -612,7 +625,7 @@ namespace BattingTrainer
             float contactPct = swings > 0 ? 100f * contacts / swings : 0f;
             s.Append($"Contact {contactPct:0}% · Avg EV {(hitsResolved > 0 ? sumEv / hitsResolved : 0):0} mph · Barrels {barrels}\n");
             if (Current == State.Summary)
-                s.Append($"Max EV {maxEv:0} mph · Hard-hit {hardHit} · Longest {maxDistFt:0} ft · Good takes {takesCorrect}\n<color=#7CFC00>Off-hand trigger: new session</color>\n");
+                s.Append($"Max EV {maxEv:0} mph · Hard-hit {hardHit} · Longest {maxDistFt:0} ft · Good takes {takesCorrect}\n<color=#7CFC00>Trigger: new session</color>\n");
             else if (showcase.Active) s.Append($"<color=#7CFC00>PLAY FOR ME: {showcase.CurrentLabel}</color>\n");
             else if (ChallengeMode) s.Append($"<color=#7CFC00>TARGET: {activeChallenge.Name}</color>\n");
             for (int i = 0; i < Mathf.Min(2, history.Count); i++) s.Append($"<size=36>{history[i]}</size>\n");
@@ -620,7 +633,7 @@ namespace BattingTrainer
 
             pitchPanel.Set("PITCH", Current == State.Ready || Current == State.Summary
                 ? $"Next: <b>{Machine.CurrentType.Name}</b> · {Machine.CurrentType.SpeedMph:0} mph{(Machine.RandomMix ? " (random mix)" : "")}\n" +
-                  (AutoPitch ? "Auto-feed on" : "Off-hand trigger to pitch")
+                  (AutoPitch ? "Auto-feed on" : "Trigger to pitch")
                 : lastPitchText);
 
             resultPanel.Set("RESULT", lastResultText);
@@ -629,9 +642,9 @@ namespace BattingTrainer
             string offP = OffHand == Hand.Left ? "X" : "A", offS = OffHand == Hand.Left ? "Y" : "B";
             string batP = Bat.BatHand == Hand.Left ? "X" : "A", batS = Bat.BatHand == Hand.Left ? "Y" : "B";
             helpPanel.Set("CONTROLS",
-                $"<b>Off hand</b>: trigger pitch · {offP} pitch type · {offS} weather · grip <b>play for me</b>\n" +
-                $"stick ◄► speed · ▲ auto-feed · ▼ random mix · click targets\n" +
-                $"<b>Bat hand</b>: {batP} switch sides · {batS} new session · stick click difficulty");
+                $"<b>Bat hand</b>: trigger pitch · {batP} pitch type · {batS} weather · stick click difficulty\n" +
+                $"stick ◄► speed · ▲ auto-feed · ▼ random mix\n" +
+                $"<b>Other hand</b>: grip <b>play for me</b> · {offP} switch sides · {offS} new session · click targets");
         }
 
         // ---------------------------------------------------------------- visuals

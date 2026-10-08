@@ -8,7 +8,7 @@ using UnityEngine;
 /// is a free return stroke. Lift it off and snap it on again to pick the other direction.
 /// The screwdriver's local +Z axis points from the handle to the tip.
 /// </summary>
-[RequireComponent(typeof(PhysicsGrabbable))]
+[RequireComponent(typeof(PhysicsGrabbable), typeof(ImpactSound))]
 public class Screwdriver : MonoBehaviour
 {
     public Transform tip;
@@ -34,6 +34,7 @@ public class Screwdriver : MonoBehaviour
 
     PhysicsGrabbable grabbable;
     Rigidbody body;
+    ImpactSound impactSound;
 
     Screw engagedScrew;       // the screw the screwdriver is snapped onto, or null
     Vector3 startUp;          // the screwdriver's "up" when it snapped on
@@ -48,6 +49,7 @@ public class Screwdriver : MonoBehaviour
     {
         grabbable = GetComponent<PhysicsGrabbable>();
         body = GetComponent<Rigidbody>();
+        impactSound = GetComponent<ImpactSound>();
         tipDistance = transform.InverseTransformPoint(tip.position).z;
         grabbable.Released += g => LetGoOfScrew();
     }
@@ -101,9 +103,11 @@ public class Screwdriver : MonoBehaviour
         lastHandSideways = HandSideways();
 
         // From now on this script places the screwdriver, not the physics hand-following.
+        // It also stops colliding, so it can't knock into the crate or the safe while it turns.
         grabbable.followHand = false;
         body.isKinematic = true;
         body.interpolation = RigidbodyInterpolation.None;
+        body.detectCollisions = false;
         PlaceOnScrew();
 
         Sounds.Play(Sounds.Tick, tip.position);
@@ -173,8 +177,12 @@ public class Screwdriver : MonoBehaviour
         engagedScrew = null;
         body.isKinematic = false;
         body.interpolation = RigidbodyInterpolation.Interpolate;
+        body.detectCollisions = true;
         body.WakeUp();
         grabbable.followHand = true;
+
+        // Stay quiet while it swings back to the hand, which can brush the crate on the way.
+        impactSound.MuteFor(0.3f);
     }
 
     bool HandPulledAway()

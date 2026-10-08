@@ -245,7 +245,7 @@ These were measured with temporary editor scripts during development; the script
 ---
 
 ## Training loop (`TrainingSession.cs`, `HitClassifier.cs`)
-* **Reps.** With auto-feed on, the feed light shows red, three amber beeps follow, then a higher "go" beep and the pitch. A session is 20 pitches. The off-hand trigger pitches immediately.
+* **Reps.** With auto-feed on, the feed light shows red, three amber beeps follow, then a higher "go" beep and the pitch. A session is 20 pitches. The trigger on the bat controller pitches immediately.
 * **Pitch feedback:**
   * release speed, spin and its direction, wheel rpm;
   * if the ball reaches the plate: plate speed, measured time to the plate and break in inches (if you hit it first, the predicted values are shown);
@@ -257,6 +257,7 @@ These were measured with temporary editor scripts during development; the script
   * backspin and sidespin;
   * projected distance at contact, then measured carry, hang time, landing surface, total roll and highest point.
 * **Miss feedback:** how far the ball passed from the hit zone and whether it went above or below the bat, plus "EARLY/LATE by N ms" (when your bat speed peaked vs. when the ball reached the ideal contact point, about 30 cm in front of the plate). Taking a ball outside the zone earns +15 points.
+  - *Above / below* is only given when the ball actually passed alongside the bat (between knob and tip) and mostly over or under it. On an early or late swing the bat is not in the ball's path when it arrives, so the closest point is the knob or the tip, and the ball is usually lower than the hands; calling that "below" would be wrong, so only the distance and the timing are shown.
 * **Hit quality:** Statcast's "barrel" definition (98+ mph with an ideal launch angle), plus solid, flare/burner, under, topped, weak and foul.
 * **Targets:** each pitch can carry a challenge: barrel it, line drive up the middle, pull it into the gap, go the other way, 95+ mph, or 350+ ft. Directional ones show as a green wedge on the field. Meeting one is worth +50.
 * **Score:**
@@ -264,7 +265,7 @@ These were measured with temporary editor scripts during development; the script
   * session stats: contact %, average and max exit velocity, barrels, hard-hit balls, longest drive and good takes;
   * the best score is saved between sessions, and fair balls that carry over 60 ft leave a marker with their distance.
 * **Saved settings:** pitch type, speed adjustment, random mix, auto-feed, targets, difficulty, weather and batting side are kept between sessions and between app launches (`PlayerPrefs`).
-* **Play for me (`ShowcasePlayer.cs`):** the off-hand grip starts an 11-pitch session in which the bat swings by itself, for recording. Press the grip again to stop early.
+* **Play for me (`ShowcasePlayer.cs`):** the other controller's grip starts an 11-pitch session in which the bat swings by itself, for recording. Press the grip again to stop early.
   - **How it swings:** the script moves a stand-in for the controller. Everything after that is the normal game: velocity from poses, the swept hit and the impulse.
   - **What it shows, in order:**
     1. a sweet-spot crack;
@@ -291,18 +292,20 @@ Every sound is a Unity `AudioSource` placed in the world with **`spatialBlend = 
 * **Ambience:** wind in the trees around the park, louder in stronger wind, plus birds.
 
 ## Controls (controllers only)
+Everything used between pitches is on the bat controller, so you can hold it with both hands and put the other controller down. Bat-controller buttons are ignored while the ball is in play, so a button squeezed during the swing changes nothing.
+
 | Hand | Input | Action |
 |---|---|---|
-| Off hand | Trigger | pitch now / start a new session after the summary |
-| Off hand | X / A | next pitch type |
-| Off hand | Y / B | next weather preset |
-| Off hand | Stick ◄ ► | pitch speed −/+ 2 mph |
-| Off hand | Stick ▲ / ▼ | auto-feed on/off / random pitch mix |
-| Off hand | Stick click | target challenges on/off |
-| Off hand | Grip | play for me (start / stop) |
-| Bat hand | A / X | switch batting side |
-| Bat hand | B / Y | restart session |
+| Bat hand | Trigger | pitch now / start a new session after the summary |
+| Bat hand | A / X | next pitch type |
+| Bat hand | B / Y | next weather preset |
+| Bat hand | Stick ◄ ► | pitch speed −/+ 2 mph |
+| Bat hand | Stick ▲ / ▼ | auto-feed on/off / random pitch mix |
 | Bat hand | Stick click | difficulty: Easy → Normal → Pro |
+| Other hand | Grip | play for me (start / stop) |
+| Other hand | X / A | switch batting side (the bat moves to this controller) |
+| Other hand | Y / B | restart session |
+| Other hand | Stick click | target challenges on/off |
 
 There is no locomotion: you stand in the batter's box (floor-level tracking), and a long press on the Meta button recenters.
 

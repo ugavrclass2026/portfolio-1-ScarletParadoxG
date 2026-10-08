@@ -102,10 +102,11 @@ The wall safe, the numpad safe and the electronic box all have a door on a **`Hi
 - **Done when** the door is pulled past 60° by its handle.
 
 ### 3. Wooden crate (`ScrewCrate.cs`, `Screw.cs`, `Screwdriver.cs`)
-The lid is held by four screws, and the screwdriver lies on a ledge in front of the crate. It has a grip point, so it always sits in the fist pointing forward, the way you would hold a real one.
+The lid is held by four screws, and the screwdriver lies on a ledge in front of the crate. It has a grip point, so it always sits in the fist pointing forward, the way you would hold a real one. Three ribs run along its handle, one of them yellow, so you can see it turn.
 
 - **Snapping on.** While held, the screwdriver snaps onto a screw when its tip is within **4 cm** of the head **and** it is within **45°** of the screw's axis.
   * From then on, the script places it exactly on the screw's axis with its tip on the head. Its Rigidbody is kinematic and it stops following the hand, so only your wrist's twist moves it.
+  * While snapped it also ignores collisions (`detectCollisions = false`), so it can't knock into the crate or safe walls. Its knock sound stays muted for 0.3 s after it unsnaps, while it swings back to the hand.
   * It unsnaps if you pull back 8 cm, move 15 cm sideways, tilt more than 55°, or let go.
 - **Turning.** Each frame the script measures how far the hand's "up" direction has rotated about the screw's axis. The screwdriver turns **1.5×** that amount, so a screw comes out with about 480° of wrist twisting in the unscrewing direction instead of 720°.
   * **It works like a ratchet.** The first clear twist (10°) after snapping on picks the unscrewing direction for that screw. Twisting that way turns the screw; twisting back is a free return stroke (the screwdriver turns back, the screw doesn't). So the natural motion is a repeated twist one way.
@@ -293,6 +294,7 @@ These were measured in the editor with temporary scripts that moved the hands, f
 | Wrist twisting back and forth ±70° on a screw | ratchet: screw out after ~486° of wrist in the chosen direction (the return strokes don't count) |
 | After picking a direction, 400° of twisting the other way | screw moved 0.00 mm |
 | Lifted off, snapped on again, twisted the other way | that direction now unscrews it; all 4 screws out, lid freed |
+| Screwdriver snapped on, then pulled off | collisions off while snapped, back on after; the yellow rib turned 90° for a 60° wrist twist |
 | Screwdriver held still against a wall for 2.5 s, then let go | fell (before the fix it could float) |
 | Screwdriver taken from the other hand, then let go | fell, gravity on |
 | Tiles placed, front sliding | tiles stayed on the panel with 0.00 mm drift (before the fix they lagged) |

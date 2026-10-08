@@ -14,11 +14,18 @@ public class ImpactSound : MonoBehaviour
     public float volume = 0.7f;
 
     float lastSoundTime;
+    float mutedUntil;
+
+    /// <summary>No knocks for the next few seconds (used while the screwdriver is locked onto a screw).</summary>
+    public void MuteFor(float seconds)
+    {
+        mutedUntil = Time.time + seconds;
+    }
 
     void OnCollisionEnter(Collision collision)
     {
         float speed = collision.relativeVelocity.magnitude;
-        if (speed < minSpeed || Time.time - lastSoundTime < 0.1f)
+        if (speed < minSpeed || Time.time - lastSoundTime < 0.1f || Time.time < mutedUntil)
             return;
 
         lastSoundTime = Time.time;

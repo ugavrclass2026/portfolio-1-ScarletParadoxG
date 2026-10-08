@@ -15,10 +15,13 @@ namespace BattingTrainer
         public float Cor, CollisionEfficiency;
     }
 
+    /// <summary>Where a missed ball passed the bat. Unclear = the bat was not in its path (a timing miss).</summary>
+    public enum MissSide { Unclear, Above, Below }
+
     public struct SwingMiss
     {
         public float Gap;          // m, closest the ball came to the hit zone
-        public bool BallAbove;     // ball passed above the bat
+        public MissSide Side;      // which side of the bat the ball was on at that moment
         public float PeakBatSpeed; // m/s at the sweet spot
         public float TimingMs;     // + = late (bat speed peaked after the ball reached the contact point)
     }
@@ -80,7 +83,7 @@ namespace BattingTrainer
         float lastContactTime = -10f;
 
         // swing tracking for miss / timing feedback
-        float missGap = float.MaxValue; bool missAbove; float peakSpeed, peakSpeedTime = -1f, idealContactTime = -1f;
+        float missGap = float.MaxValue; MissSide missSide; float peakSpeed, peakSpeedTime = -1f, idealContactTime = -1f;
         public float IdealContactZ = 0.75f;   // ~30 cm in front of the plate
 
         BatGeometry Geometry => new BatGeometry
@@ -232,8 +235,8 @@ namespace BattingTrainer
             if (Vector3.Distance(currPose.P, b1) > Model.Length + 1f + (b1 - b0).magnitude) return;
 
             BatGeometry g = Geometry;
-            float s = BatBallCollision.FirstContact(g, prevPose, currPose, b0, b1, out float gap, out bool above);
-            if (Ball.Phase == BallPhase.Pitched && gap < missGap) { missGap = gap; missAbove = above; }
+            float s = BatBallCollision.FirstContact(g, prevPose, currPose, b0, b1, out float gap, out MissSide side);
+            if (Ball.Phase == BallPhase.Pitched && gap < missGap) { missGap = gap; missSide = side; }
             if (s < 0f || Time.time - lastContactTime < 0.12f) return;
 
             // Geometry at the moment of contact.
@@ -301,14 +304,14 @@ namespace BattingTrainer
 
         public void ResetSwingTracking()
         {
-            missGap = float.MaxValue; missAbove = false;
+            missGap = float.MaxValue; missSide = MissSide.Unclear;
             peakSpeed = 0f; peakSpeedTime = -1f; idealContactTime = -1f;
         }
 
         public SwingMiss GetMiss() => new SwingMiss
         {
             Gap = missGap,
-            BallAbove = missAbove,
+            Side = missSide,
             PeakBatSpeed = peakSpeed,
             TimingMs = (peakSpeedTime > 0f && idealContactTime > 0f) ? (peakSpeedTime - idealContactTime) * 1000f : float.NaN
         };

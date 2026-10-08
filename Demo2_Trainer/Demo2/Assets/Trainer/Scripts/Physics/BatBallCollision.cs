@@ -54,21 +54,22 @@ namespace BattingTrainer
 
         /// <summary>
         /// Earliest fraction s (0..1) of the step at which ball and bat touch, or -1 if they don't.
-        /// Also returns the closest approach, for "missed by X cm" feedback.
+        /// Also returns the closest approach and which side of the bat the ball was on then, for
+        /// "missed by X cm" feedback.
         /// </summary>
         public static float FirstContact(in BatGeometry g, in BatPose a, in BatPose b, Vector3 ball0, Vector3 ball1,
-                                         out float closestGap, out bool ballAbove)
+                                         out float closestGap, out MissSide side)
         {
             // Enough sub-steps that ball + bat tip move at most R/4 (~9 mm) relative to each other per sub-step.
             float motion = (ball1 - ball0).magnitude + (g.Tip(b) - g.Tip(a)).magnitude;
             int steps = Mathf.Clamp(Mathf.CeilToInt(motion / (0.25f * BaseballSpec.BallRadius)), 2, 1024);
 
-            closestGap = float.MaxValue; ballAbove = false;
+            closestGap = float.MaxValue; side = MissSide.Unclear;
             for (int i = 0; i <= steps; i++)
             {
                 float s = (float)i / steps;
-                float gap = Gap(g, a, b, ball0, ball1, s, out Vector3 c, out _, out _, out Vector3 ap);
-                if (gap < closestGap) { closestGap = gap; ballAbove = c.y > ap.y; }
+                float gap = Gap(g, a, b, ball0, ball1, s, out Vector3 c, out _, out float x, out Vector3 ap);
+                if (gap < closestGap) { closestGap = gap; side = SideOf(c, ap, x, g.Model.Length); }
                 if (gap > 0f) continue;
                 if (i == 0) return 0f;
 
@@ -82,6 +83,20 @@ namespace BattingTrainer
                 return hi;
             }
             return -1f;
+        }
+
+        /// <summary>
+        /// Did the ball pass over or under the bat? Only meaningful when the ball was alongside the bat
+        /// (not beyond the knob or the tip) and mostly above or below it (more than 30 degrees off the
+        /// horizontal). Otherwise the bat simply was not in the ball's path yet (or any more): a timing
+        /// miss, which the EARLY/LATE feedback describes.
+        /// </summary>
+        static MissSide SideOf(Vector3 ballCentre, Vector3 axisPoint, float alongBat, float batLength)
+        {
+            if (alongBat <= 0f || alongBat >= batLength) return MissSide.Unclear;
+            float up = (ballCentre - axisPoint).normalized.y;
+            if (Mathf.Abs(up) < 0.5f) return MissSide.Unclear;
+            return up > 0f ? MissSide.Above : MissSide.Below;
         }
 
         public struct ImpulseResult
