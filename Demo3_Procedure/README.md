@@ -362,7 +362,7 @@ _TODO: link._
 _TODO: link to the GitHub Release with the APK._
 
 ## Third-party assets
-* Hinge squeak sound effects (`hinge_creak.mp3`, `hinge_creak2.mp3`, `hinge_creak3.mp3`): _TODO: source and license._
+* Hinge squeak sound effects (`hinge_creak.mp3`, `hinge_creak2.mp3`, `hinge_creak3.mp3`): https://www.youtube.com/watch?v=cXZG4ogKPkE
 * Everything else is made in the project: models from Unity primitives with plain URP materials, and all other sounds generated in code.
 * Text uses TextMeshPro's default font (LiberationSans SDF), which ships with Unity.
 
