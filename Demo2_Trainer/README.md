@@ -323,7 +323,7 @@ The scene is `Demo2/Assets/Scenes/BattingTrainer.unity`. Its textures, materials
 _TODO: link._
 
 ## Release
-_TODO: link to the GitHub Release with the APK._
+https://github.com/ugavrclass2026/portfolio-1-ScarletParadoxG/releases/tag/Demo2-v1.0
 
 ## Third-party assets
 None. All textures, meshes and sounds are generated in code.
