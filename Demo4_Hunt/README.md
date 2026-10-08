@@ -316,7 +316,7 @@ The scene is `Demo4/Assets/Orchard/Scenes/OrchardMaze.unity`. It holds only the 
 _TODO: link._
 
 ## Release
-_TODO: link to the GitHub Release with the APK._
+https://github.com/ugavrclass2026/portfolio-1-ScarletParadoxG/releases/tag/Demo4-v1.0
 
 ## Third-party assets
 * None. All models are built from Unity primitives and code-made meshes. All textures, icons and sounds are generated in code.
