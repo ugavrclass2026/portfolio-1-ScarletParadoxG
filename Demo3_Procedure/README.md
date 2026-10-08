@@ -276,35 +276,6 @@ Almost every sound is generated in code when the game starts, from sine waves, s
 
 ---
 
-## What I checked
-These were measured in the editor with temporary scripts that moved the hands, fingertips and triggers; the scripts are not part of the project. Grip-to-point can't be pressed without a headset, so pointing itself was checked visually only.
-
-| Check | Result |
-|---|---|
-| HINT pushed with a fingertip | cap went in 15 mm, hint shown, 1 candy used |
-| Hint highlight on the wheel | yellow at 1 s, back to normal by 5.5 s, text still shown |
-| Wall-safe grip bar tugged while locked | door stopped at the 1° latch (1.00°) |
-| Wheel turned in 170° strokes, re-gripping a spoke each time | still latched at −169°, −339°, −508°, −678°; latch released at −720° on the fifth stroke, same hand switched to pulling the door |
-| Wall-safe door pulled to 100° | a hinge squeak played while it swung (hinge_creak2) → EnterCode |
-| Numpad door handle tugged while locked | stopped at the latch |
-| Fast taps 1, 1, 7, 7 (about 4.5 per second) | typed "1177" |
-| Numpad, random code read from the labels | wrong code: WRONG and cleared; right code: OPEN; door then pulled by its handle to 85° → UnscrewCrate |
-| Open hand pushing numpad keys (before the fix) | ring/little fingers pressed the key below; fixed by using only index + middle fingertips |
-| Screwdriver brought within 3 cm, tilted 18° | snapped on with its tip exactly on the head (0.000 m) |
-| Wrist twisting back and forth ±70° on a screw | ratchet: screw out after ~486° of wrist in the chosen direction (the return strokes don't count) |
-| After picking a direction, 400° of twisting the other way | screw moved 0.00 mm |
-| Lifted off, snapped on again, twisted the other way | that direction now unscrews it; all 4 screws out, lid freed |
-| Screwdriver snapped on, then pulled off | collisions off while snapped, back on after; the yellow rib turned 90° for a 60° wrist twist |
-| Screwdriver held still against a wall for 2.5 s, then let go | fell (before the fix it could float) |
-| Screwdriver taken from the other hand, then let go | fell, gravity on |
-| Tiles placed, front sliding | tiles stayed on the panel with 0.00 mm drift (before the fix they lagged) |
-| Electronic-box face tugged while locked | stopped at the latch |
-| Random Simon sequence learned by watching the lights | 4 rounds passed, no color repeated twice in a row; face pulled to 82° → PullLevers |
-| One lever pulled from upright all the way down, then let go | reached 172° (knob 6 cm below the pivot), sprang back to 0°, state unchanged |
-| Both levers pulled together | not won at horizontal (77°); won at 172° → Won, message "Congrats! You won using 0 hints!" |
-| Candy grabbed and carried 40 cm, then dropped | followed the hand, fell to the floor below |
-| RESET pushed and the finger kept in it for 3 s (as a tracked hand would), then pushed again | exactly one reload per push (before the fix: 7 reloads in 3 s); state OpenWallSafe, timer 00:00 |
-
 **Fixed timestep: 1/72 s.** It matches the Quest's 72 Hz display, so held objects move exactly once per displayed frame, without the lag or double steps a mismatched rate gives. Unity's default of 1/50 s would make held objects visibly stutter at 72 Hz.
 
 ---
