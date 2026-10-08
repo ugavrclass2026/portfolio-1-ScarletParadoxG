@@ -13,9 +13,10 @@ I'm Charlie, a 4th year comp sci major. I have a particular fondness for game de
 | Demo | Link | Video | Purpose |
 |---|---|---|---|
 | Demo1 | - | - | Showcases basic visual features like textures, normals, and lighting, as well as showcasing nested movement through the lens of a Ferris wheel. |
-| Demo2 | - | - | Showcases unity's physics systems in depth with a realistic recreation of baseball; shows how multiple systems can all inflict forces on one ball, like gravity, spin, wind, bounce, and friction. |
-| Demo3 | - | - | Showcases interaction and tracking in a VR space by making the user open 6 containers using different methods; shows how detectors, limiters, triggers, and constrains all work together to run a stable state machine. |
-| Demo4 | - | - | Showcases locomotion in a VR space and what settings can allow for greater comfort by putting the user in a apple-hunting hedge maze. |
+| Demo2 | https://github.com/ugavrclass2026/portfolio-1-ScarletParadoxG/releases/tag/Demo2-v1.0
+ | - | Showcases unity's physics systems in depth with a realistic recreation of baseball; shows how multiple systems can all inflict forces on one ball, like gravity, spin, wind, bounce, and friction. |
+| Demo3 | https://github.com/ugavrclass2026/portfolio-1-ScarletParadoxG/releases/tag/Demo3-v1.0 | - | Showcases interaction and tracking in a VR space by making the user open 6 containers using different methods; shows how detectors, limiters, triggers, and constrains all work together to run a stable state machine. |
+| Demo4 | https://github.com/ugavrclass2026/portfolio-1-ScarletParadoxG/releases/tag/Demo4-v1.0 | - | Showcases locomotion in a VR space and what settings can allow for greater comfort by putting the user in a apple-hunting hedge maze. |
 
 # AI Tooling
 For demo1, the web version of ChatGPT was used. This was not much of an issue since I built Demo1 to be only a single file.
