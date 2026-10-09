@@ -329,7 +329,7 @@ The scene is `Demo3/Assets/Scenes/SafeRoom.unity`. Its materials are in `Demo3/A
 * **Install:** `adb install -r SafeCracker.apk`, or use Meta Quest Developer Hub.
 
 ## Video
-_TODO: link._
+https://www.youtube.com/watch?v=xhwFuJSq24Q
 
 ## Release
 https://github.com/ugavrclass2026/portfolio-1-ScarletParadoxG/releases/tag/Demo3-v1.0
