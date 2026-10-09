@@ -167,7 +167,7 @@ Three.js and `VRButton` are imported from the jsDelivr CDN, so there is no build
 
 
 ## Video
-_TODO: link._
+https://www.youtube.com/watch?v=2geSljb3LGE
 
 ## Release
 https://scarletparadoxg.github.io/
