@@ -313,7 +313,7 @@ The scene is `Demo4/Assets/Orchard/Scenes/OrchardMaze.unity`. It holds only the 
 * **Install:** `adb install -r OrchardMaze.apk`, or use Meta Quest Developer Hub. It starts straight in the clearing, with no setup.
 
 ## Video
-_TODO: link._
+https://youtu.be/OY8dkS-j33Q
 
 ## Release
 https://github.com/ugavrclass2026/portfolio-1-ScarletParadoxG/releases/tag/Demo4-v1.0
