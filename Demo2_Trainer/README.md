@@ -320,7 +320,7 @@ The scene is `Demo2/Assets/Scenes/BattingTrainer.unity`. Its textures, materials
 * **Install:** `adb install -r BattingTrainer.apk`, or use Meta Quest Developer Hub.
 
 ## Video
-_TODO: link._
+https://www.youtube.com/watch?v=Yg1NHwAVyBQ
 
 ## Release
 https://github.com/ugavrclass2026/portfolio-1-ScarletParadoxG/releases/tag/Demo2-v1.0
