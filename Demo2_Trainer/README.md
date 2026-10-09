@@ -25,7 +25,7 @@ How they interact:
 ---
 
 ## How a physics step runs
-Unity advances physics in **fixed steps of 1/120 s** (Project Settings ▸ Time ▸ Fixed Timestep = 0.008333). Each step:
+Unity advances physics in **fixed steps of 1/50 s** (Project Settings ▸ Time ▸ Fixed Timestep = 0.02). Each step:
 
 1. **`FixedUpdate` on the scripts.**
    - `TrackedBat` predicts where the bat is at this physics time, moves its kinematic Rigidbody there, and remembers where the ball is now.
